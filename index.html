@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Anime Music Arena - Endless Shonen Engine</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:ital,wght@0,700;0,900;1,900&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --ink-black: #09090c;
+    --paper-white: #f8fafc;
+    --impact-magenta: #f43f5e;
+    --lightning-yellow: #fde047;
+    --neon-cyan: #00f0ff;
+
+    --font-action: "Bebas Neue", sans-serif;
+    --font-reading: "Montserrat", sans-serif;
+
+    --stroke-thick: 4px solid var(--ink-black);
+    --shadow-block: 6px 6px 0 var(--ink-black);
+    --shadow-block-hover: 2px 2px 0 var(--ink-black);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: #12121a;
+    color: var(--paper-white);
+    font-family: var(--font-reading);
+    min-height: 100vh;
+    padding: 12px;
+  }
+
+  .main-viewport {
+    width: min(100%, 1200px);
+    min-height: calc(100vh - 24px);
+    margin: 0 auto;
+    background-color: var(--ink-black);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: var(--stroke-thick);
+    border-color: var(--paper-white);
+    border-radius: 14px;
+    box-shadow: 12px 12px 0 rgba(0, 0, 0, 1);
+  }
+
+  .main-viewport::before {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background-image: radial-gradient(rgba(248, 250, 252, 0.12) 2px, transparent 2px);
+    background-size: 14px 14px;
+    transform: rotate(-12deg);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .screen-deck {
+    z-index: 1;
+    flex: 1;
+    overflow-y: auto;
+    position: relative;
+    padding-bottom: 92px;
+  }
+
+  .screen {
+    display: none;
+    flex-direction: column;
+    min-height: 100%;
+    padding: 20px;
+  }
+
+  .screen.active {
+    display: flex;
+  }
+
+  .header-bar {
+    background: var(--paper-white);
+    color: var(--ink-black);
+    padding: 20px 16px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: var(--stroke-thick);
+    transform: skewY(-2.5deg);
+    transform-origin: top left;
+    margin-top: -8px;
+    z-index: 2;
+  }
+
+  .header-title {
+    font-family: var(--font-action);
+    font-size: clamp(28px, 3vw, 40px);
+    line-height: 0.9;
+    letter-spacing: 1px;
+    transform: skewX(-8deg);
+  }
+
+  .bracket-gate {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 16px;
+    justify-content: center;
+    position: relative;
+    padding: 20px;
+  }
+
+  .manga-panel {
+    flex: 1;
+    min-height: 160px;
+    background: var(--paper-white);
+    border: var(--stroke-thick);
+    box-shadow: 8px 8px 0 var(--impact-magenta);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    transition: transform 0.08s;
+  }
+
+  .panel-controls {
+    margin-top: 14px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .panel-control-btn {
+    border: var(--stroke-thick);
+    background: var(--neon-cyan);
+    color: var(--ink-black);
+    font-family: var(--font-action);
+    font-size: 20px;
+    letter-spacing: 0.5px;
+    padding: 6px 12px;
+    cursor: pointer;
+    box-shadow: var(--shadow-block);
+  }
+
+  .panel-control-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: var(--shadow-block-hover);
+  }
+
+  .manga-panel:active {
+    transform: translate(4px, 4px);
+    box-shadow: 0 0 0 transparent;
+  }
+
+  .manga-panel.is-disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .panel-song {
+    font-family: var(--font-action);
+    font-size: clamp(34px, 4.8vw, 54px);
+    color: var(--ink-black);
+    line-height: 0.9;
+    text-align: center;
+    max-width: 100%;
+    word-break: break-word;
+  }
+
+  .panel-anime {
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--impact-magenta);
+    text-transform: uppercase;
+    margin-top: 8px;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+
+  .vs-burst {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-8deg);
+    background: var(--lightning-yellow);
+    color: var(--ink-black);
+    font-family: var(--font-action);
+    font-size: 42px;
+    padding: 6px 16px;
+    border: var(--stroke-thick);
+    box-shadow: 5px 5px 0 var(--ink-black);
+    z-index: 5;
+    clip-path: polygon(0% 15%, 15% 15%, 15% 0%, 85% 0%, 85% 15%, 100% 15%, 100% 85%, 85% 85%, 85% 100%, 15% 100%, 15% 85%, 0% 85%);
+  }
+
+  .timer-box {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 12px 0;
+  }
+
+  .timer-graphic {
+    width: 220px;
+    height: 220px;
+    background: var(--ink-black);
+    border: 4px dashed var(--neon-cyan);
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 0 0 8px var(--ink-black), 0 0 0 12px var(--paper-white);
+  }
+
+  .timer-digits {
+    font-family: var(--font-action);
+    font-size: 64px;
+    color: var(--paper-white);
+    line-height: 1;
+  }
+
+  .quiz-status {
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--neon-cyan);
+    margin-top: 12px;
+    min-height: 16px;
+  }
+
+  .button-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .quiz-player-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn-manga {
+    background: var(--lightning-yellow);
+    color: var(--ink-black);
+    font-family: var(--font-action);
+    font-size: 32px;
+    line-height: 1;
+    padding: 14px;
+    border: var(--stroke-thick);
+    box-shadow: var(--shadow-block);
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.05s;
+    transform: skewX(-8deg);
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+  }
+
+  .btn-manga:active {
+    transform: skewX(-8deg) translate(3px, 3px);
+    box-shadow: var(--shadow-block-hover);
+  }
+
+  .btn-magenta {
+    background: var(--impact-magenta);
+    color: var(--paper-white);
+  }
+
+  .btn-cyan {
+    background: var(--neon-cyan);
+    color: var(--ink-black);
+  }
+
+  .library-input {
+    background: #1a1a24;
+    border: var(--stroke-thick);
+    color: var(--paper-white);
+    font-family: var(--font-reading);
+    padding: 10px;
+    border-radius: 0;
+    width: 100%;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+
+  .library-list {
+    background: rgba(248, 250, 252, 0.08);
+    border: var(--stroke-thick);
+    padding: 10px;
+    max-height: 280px;
+    overflow-y: auto;
+    font-size: 12px;
+    color: var(--paper-white);
+    font-family: var(--font-reading);
+  }
+
+  .library-list-item {
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(248, 250, 252, 0.2);
+  }
+
+  .library-label {
+    font-family: var(--font-action);
+    font-size: 14px;
+    color: var(--lightning-yellow);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .library-status {
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--neon-cyan);
+    min-height: 16px;
+    margin-bottom: 4px;
+  }
+
+  .splash-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(9, 9, 12, 0.9);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease-in-out;
+  }
+
+  .splash-overlay.trigger-flash {
+    opacity: 1;
+  }
+
+  .splash-text {
+    font-family: var(--font-action);
+    font-size: clamp(52px, 8vw, 96px);
+    color: var(--lightning-yellow);
+    text-shadow: 4px 4px 0 var(--ink-black);
+    transform: scale(0.5) rotate(-10deg);
+    transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    text-align: center;
+  }
+
+  .splash-overlay.trigger-flash .splash-text {
+    transform: scale(1) rotate(-5deg);
+  }
+
+  .manga-nav-strip {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 76px;
+    background: var(--paper-white);
+    border-top: var(--stroke-thick);
+    display: flex;
+    z-index: 100;
+    transform: skewY(1.5deg);
+    transform-origin: bottom right;
+  }
+
+  .nav-item {
+    flex: 1;
+    background: transparent;
+    border: none;
+    font-family: var(--font-action);
+    font-size: clamp(20px, 2.8vw, 28px);
+    font-weight: 900;
+    color: var(--ink-black);
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transform: skewY(-1.5deg);
+  }
+
+  .nav-item:not(:last-child) {
+    border-right: var(--stroke-thick);
+  }
+
+  .nav-item.active-tab {
+    background: var(--impact-magenta);
+    color: var(--paper-white);
+  }
+
+  @media (min-width: 900px) {
+    .screen {
+      padding: 0;
+    }
+
+    .bracket-gate {
+      flex-direction: row;
+      align-items: stretch;
+      gap: 18px;
+      padding: 22px;
+    }
+
+    .manga-panel {
+      min-height: 320px;
+    }
+
+    .vs-burst {
+      top: 50%;
+      left: 50%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="main-viewport">
+  <div id="action-splash" class="splash-overlay">
+    <div id="splash-title" class="splash-text">READY?</div>
+    <div id="splash-sub" style="font-size:14px; font-weight:900; margin-top:12px; letter-spacing:2px;">LOADING NEXT</div>
+  </div>
+
+  <div class="screen-deck">
+    <div id="arena-bracket" class="screen active">
+      <div class="header-bar">
+        <div class="header-title" id="bracket-round-hud">ROUND OF 0</div>
+        <div style="font-family: var(--font-action); font-weight: 900; font-size: 16px;" id="bracket-match-hud">PAIR 0/0</div>
+      </div>
+
+      <div class="bracket-gate">
+        <div class="manga-panel" id="left-panel" role="button" tabindex="0">
+          <div class="panel-song" id="song-alpha-txt">ADD SONGS</div>
+          <div class="panel-anime" id="anime-alpha-txt">Library tab</div>
+          <div class="panel-controls">
+            <button class="panel-control-btn" id="left-preview-toggle" type="button">PLAY</button>
+          </div>
+        </div>
+
+        <div class="vs-burst">VS</div>
+
+        <div class="manga-panel" id="right-panel" role="button" tabindex="0" style="box-shadow: 8px 8px 0 var(--lightning-yellow);">
+          <div class="panel-song" id="song-beta-txt">TO START</div>
+          <div class="panel-anime" id="anime-beta-txt">Then vote 1v1</div>
+          <div class="panel-controls">
+            <button class="panel-control-btn" id="right-preview-toggle" type="button">PLAY</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="arena-quiz" class="screen">
+      <div class="header-bar">
+        <div class="header-title" style="color: var(--impact-magenta);">SUDDEN ATTACK</div>
+        <div style="font-family: var(--font-action); font-weight: 900; font-size: 16px; color: var(--impact-magenta);" id="quiz-streak-hud">STREAK: 00</div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; flex: 1; padding: 20px;">
+        <div class="timer-box">
+          <div class="timer-graphic">
+            <div style="font-size: 11px; font-weight: 900; letter-spacing: 1px; margin-bottom: 4px; color: var(--neon-cyan);">ELAPSED</div>
+            <div class="timer-digits" id="live-quiz-digits">00.00</div>
+            <div class="quiz-status" id="quiz-status">Tap I KNOW IT! to start audio</div>
+          </div>
+        </div>
+
+        <div class="button-stack">
+          <div class="quiz-player-row">
+            <button class="btn-manga btn-cyan" id="btn-quiz-toggle" type="button" style="font-size: 24px;">PLAY</button>
+          </div>
+          <button class="btn-manga btn-magenta" id="btn-quiz-know" type="button">I KNOW IT!</button>
+          <button class="btn-manga btn-cyan" id="btn-quiz-skip" type="button">SKIP WAVE</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="arena-library" class="screen">
+      <div class="header-bar">
+        <div class="header-title">SONG LIBRARY</div>
+        <div style="font-family: var(--font-action); font-weight: 900; font-size: 16px;" id="lib-count">0 SONGS</div>
+      </div>
+
+      <div style="flex: 1; display: flex; flex-direction: column; margin: 20px; gap: 10px; overflow: auto;">
+        <div>
+          <p class="library-label">Apple Playlist URL</p>
+          <input id="apple-url" class="library-input" type="url" placeholder="https://music.apple.com/...">
+          <button class="btn-manga btn-magenta" id="btn-import-apple" style="font-size: 18px;" type="button">Import</button>
+        </div>
+
+        <div>
+          <p class="library-label">Manual Paste</p>
+          <textarea id="import-text" class="library-input" rows="4" placeholder="Song - Artist | Anime"></textarea>
+          <button class="btn-manga btn-magenta" id="btn-append" style="font-size: 18px;" type="button">Add Songs</button>
+          <button class="btn-manga btn-cyan" id="btn-resolve" style="font-size: 18px; margin-top: 10px;" type="button">Resolve Previews</button>
+        </div>
+
+        <div class="library-status" id="library-status">Paste songs or import from Apple.</div>
+
+        <div style="flex: 1; overflow: auto;">
+          <p class="library-label">Songs (<span id="song-count">0</span>)</p>
+          <div class="library-list" id="song-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="manga-nav-strip">
+    <button class="nav-item active-tab" data-screen="arena-bracket" type="button">BRACKET</button>
+    <button class="nav-item" data-screen="arena-quiz" type="button">QUIZ</button>
+    <button class="nav-item" data-screen="arena-library" type="button">LIBRARY</button>
+  </nav>
+</div>
+
+<audio id="quiz-audio" preload="none"></audio>
+<audio id="bracket-audio" preload="none"></audio>
+<script src="app.js?v=10"></script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js").then((reg) => {
+        console.log("✓ Service Worker registered");
+      }).catch((err) => {
+        console.log("Service Worker registration failed:", err);
+      });
+    });
+  }
+</script>
+</body>
+</html>

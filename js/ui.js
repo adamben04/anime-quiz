@@ -49,3 +49,21 @@ export function handleTwoStep(button, armedLabel, onConfirm) {
   }, 3500));
   return false;
 }
+
+// Update iPhone lock screen / car head-unit MediaSession safely.
+export function setMediaSession({ title = "Anime Aux", artist = "", album = "", artworkUrl = "", onPlay, onPause, onNext } = {}) {
+  try {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    if (typeof MediaMetadata !== "undefined") {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: String(title || "Anime Aux"),
+        artist: String(artist || ""),
+        album: String(album || "Anime Aux"),
+        artwork: artworkUrl ? [{ src: artworkUrl, sizes: "500x500", type: "image/jpeg" }] : [],
+      });
+    }
+    navigator.mediaSession.setActionHandler("play", onPlay || null);
+    navigator.mediaSession.setActionHandler("pause", onPause || null);
+    navigator.mediaSession.setActionHandler("nexttrack", onNext || null);
+  } catch { /* unsupported browser */ }
+}

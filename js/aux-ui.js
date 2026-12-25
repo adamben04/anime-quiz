@@ -3,6 +3,7 @@
 
 import { pickQuizSong } from "./quiz.js";
 import { isPreviewExpired, refreshPreviewUrl } from "./api.js";
+import { setMediaSession } from "./ui.js";
 
 export function initAux(ctx) {
   const { state, refs } = ctx;
@@ -96,6 +97,15 @@ export function initAux(ctx) {
 
     audio.src = song.previewUrl;
     audio.currentTime = 0;
+    setMediaSession({
+      title: "Blind Track",
+      artist: "Anime Aux Party",
+      album: "Call out the anime!",
+      artworkUrl: "",
+      onPlay: () => togglePlay(),
+      onPause: () => togglePlay(),
+      onNext: () => nextTrack(),
+    });
     audio.play().then(updateUI).catch(() => {
       refs.auxMysterySub.textContent = "Tap PLAY to start audio";
       updateUI();
@@ -121,6 +131,15 @@ export function initAux(ctx) {
     refs.auxAnswerTitle.textContent = currentSong.title;
     refs.auxAnswerMeta.textContent =
       `${currentSong.anime ? `${currentSong.anime} · ` : ""}${currentSong.artist}`;
+    setMediaSession({
+      title: currentSong.title,
+      artist: currentSong.artist || "",
+      album: currentSong.anime || "Anime Aux Party",
+      artworkUrl: currentSong.artworkUrl || "",
+      onPlay: () => togglePlay(),
+      onPause: () => togglePlay(),
+      onNext: () => nextTrack(),
+    });
     if (currentSong.artworkUrl) {
       refs.auxAnswerArt.src = currentSong.artworkUrl;
       refs.auxAnswerArt.hidden = false;

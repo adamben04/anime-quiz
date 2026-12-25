@@ -142,7 +142,8 @@ export function matchProgress(state) {
   return { done, total: competitive.length, current: Math.min(done + 1, Math.max(competitive.length, 1)) };
 }
 
-// Vote for side 0 (left) or 1 (right). Pushes an undo snapshot first.
+// Vote for side 0 (left) or 1 (right). Pushes a compact undo entry first:
+// O(1) ~40-byte delta for normal votes; round snapshot only on round boundary.
 // Returns { championId, emptied } or null when the vote was a no-op.
 export function vote(state, side) {
   const match = currentMatch(state);
@@ -150,7 +151,19 @@ export function vote(state, side) {
   const winnerId = side === 0 ? match.leftId : match.rightId;
   if (!winnerId) return null;
 
-  state.history.push(snapshotBracket(state));
+  const prevMatchIndex = state.matchIndex;
+  const prevNextLen = state.next.length;
+
+  // Peek whether this vote will finish the current round (taking byes into account).
+  let nextIdx = state.matchIndex + 1;
+  while (nextIdx < state.matches.length && state.matches[nextIdx].isBye) nextIdx += 1;
+  const finishesRound = nextIdx >= state.matches.length;
+
+  if (finishesRound) {
+    state.history.push(snapshotBracket(state));
+  } else {
+    state.history.push({ kind: "match", matchIndex: prevMatchIndex, nextLen: prevNextLen });
+  }
   if (state.history.length > 20) state.history.shift();
 
   state.next.push(winnerId);
@@ -164,10 +177,17 @@ export function vote(state, side) {
 
 export function undo(state) {
   if (!state.history.length) return false;
-  const remaining = state.history.slice(0, -1);
-  const prev = deserializeBracket(state.history[state.history.length - 1]);
+  const entry = state.history.pop();
+  if (entry && typeof entry === "object" && entry.kind === "match") {
+    state.matchIndex = entry.matchIndex;
+    state.next.length = Math.min(state.next.length, entry.nextLen);
+    state.phase = "playing";
+    state.championId = null;
+    return true;
+  }
+  const prev = deserializeBracket(entry);
   if (!prev) return false;
-  prev.history = remaining;
+  prev.history = state.history;
   Object.assign(state, prev);
   return true;
 }

@@ -7,6 +7,7 @@ import {
 } from "./quiz.js";
 import { formatTimer } from "./util.js";
 import { isPreviewExpired, refreshPreviewUrl } from "./api.js";
+import { setMediaSession } from "./ui.js";
 
 export function initQuiz(ctx) {
   const { state, refs } = ctx;
@@ -165,6 +166,15 @@ export function initQuiz(ctx) {
 
     audio.src = song.previewUrl;
     audio.currentTime = 0;
+    setMediaSession({
+      title: "Mystery Track",
+      artist: "Anime Aux Quiz",
+      album: "Guess the song!",
+      artworkUrl: "",
+      onPlay: () => audio.play().catch(() => {}),
+      onPause: () => audio.pause(),
+      onNext: () => skip(),
+    });
     audio.play().catch(() => {
       if (token !== roundToken) return;
       phase = "awaiting";
@@ -281,6 +291,13 @@ export function initQuiz(ctx) {
     refs.revealTitle.textContent = song.title;
     refs.revealMeta.textContent =
       `${song.anime ? `${song.anime} · ` : ""}${song.artist}`;
+    setMediaSession({
+      title: song.title,
+      artist: song.artist || "",
+      album: song.anime || "Anime Aux Quiz",
+      artworkUrl: song.artworkUrl || "",
+      onNext: () => startRound(),
+    });
     refs.revealPoints.textContent = isCorrect
       ? `Streak ${stats.streak} · Best ${stats.bestStreak}`
       : `Score ${stats.score}`;

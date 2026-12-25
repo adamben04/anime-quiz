@@ -1,7 +1,8 @@
 // Entry point: state, refs, screen switching, safe persistence, bootstrap.
 
 import { loadState, saveState, flushSave, songById } from "./store.js";
-import { createSong, STARTER_SONGS, DEFAULT_PLAYLIST_URL } from "./songs.js";
+import { createSong, dedupeSongs, STARTER_SONGS, DEFAULT_PLAYLIST_URL } from "./songs.js";
+import { POPULAR_CATALOG } from "./catalog.js";
 import { isSafeMediaUrl } from "./api.js";
 import { initBracket } from "./bracket-ui.js";
 import { initQuiz } from "./quiz-ui.js";
@@ -205,7 +206,17 @@ function bootstrap() {
   bindGlobalEvents();
 
   if (state.songs.length === 0) {
-    state.songs = STARTER_SONGS.map((s) => createSong(s));
+    // Auto-seed starter + full built-in catalog so 256/512 brackets work immediately.
+    state.songs = dedupeSongs([
+      ...STARTER_SONGS.map((s) => createSong(s)),
+      ...POPULAR_CATALOG.map((e) => createSong({
+        title: e.title,
+        artist: e.artist,
+        anime: e.anime,
+        era: e.era,
+        source: "catalog",
+      })),
+    ]);
     saveState(state);
     bracketCtrl.syncBracket();
     bracketCtrl.render();

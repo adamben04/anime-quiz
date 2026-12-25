@@ -58,7 +58,6 @@ const ENTRIES = [
   ["Imagination", "SPYAIR", "Haikyuu!!", "10s"],
   ["I'm a Believer", "SPYAIR", "Haikyuu!!", "10s"],
   ["FLY HIGH!!", "BURNOUT SYNDROMES", "Haikyuu!!", "10s"],
-  ["Hikariare", "BURNOUT SYNDROMES", "Haikyuu!!", "10s"],
   ["Phoenix", "BURNOUT SYNDROMES", "Haikyuu!!", "20s"],
 
   // 2010s classics & shonen favorites
@@ -74,7 +73,6 @@ const ENTRIES = [
   ["Odd Future", "UVERworld", "My Hero Academia", "10s"],
   ["Make my story", "Lenny code fiction", "My Hero Academia", "10s"],
   ["Polaris", "BLUE ENCOUNT", "My Hero Academia", "10s"],
-  ["Bokurano", "Eve", "My Hero Academia", "20s"],
   ["Kyouran Hey Kids!!", "THE ORAL CIGARETTES", "Noragami Aragoto", "10s"],
   ["Goya no Machiawase", "Hello Sleepwalkers", "Noragami", "10s"],
   ["Namae no Nai Kaibutsu", "EGOIST", "Psycho-Pass", "10s"],
@@ -87,7 +85,6 @@ const ENTRIES = [
   ["Black Catcher", "Vickeblanka", "Black Clover", "10s"],
   ["Haruka Mirai", "Kankaku Piero", "Black Clover", "10s"],
   ["Kawaki wo Ameku", "Minami", "Domestic Girlfriend", "10s"],
-  ["Hikarunara", "Goose house", "Your Lie in April", "10s"],
   ["Aoi Shiori", "Galileo Galilei", "Anohana", "10s"],
   ["Zenzenzense", "RADWIMPS", "Your Name.", "10s"],
   ["Sparkle", "RADWIMPS", "Your Name.", "10s"],
@@ -115,7 +112,6 @@ const ENTRIES = [
   ["Clattanoia", "OxT", "Overlord", "10s"],
   ["Voracity", "MYTH & ROID", "Overlord", "10s"],
   ["Rage your dream", "m.o.v.e", "Initial D", "00s"],
-  ["Dejavu", "dave rodgers", "Initial D", "00s"],
   ["Running in the 90s", "Max Coveri", "Initial D", "00s"],
   ["Gas Gas Gas", "Manuel", "Initial D", "00s"],
 
@@ -134,7 +130,6 @@ const ENTRIES = [
   ["After Dark", "ASIAN KUNG-FU GENERATION", "Bleach", "00s"],
   ["Velonica", "Aqua Timez", "Bleach", "00s"],
   ["Ranbu no Melody", "SID", "Bleach", "10s"],
-  ["Chala Head Chala", "Hironobu Kageyama", "Dragon Ball Z", "00s"],
   ["DAN DAN Kokoro Hikareteku", "FIELD OF VIEW", "Dragon Ball GT", "00s"],
   ["Dragon Soul", "Takayoshi Tanimoto", "Dragon Ball Z Kai", "00s"],
   ["the WORLD", "NIGHTMARE", "Death Note", "00s"],
@@ -350,7 +345,6 @@ const ENTRIES = [
   ["Hikaru Nara", "Goose house", "Your Lie in April", "10s"],
   ["Kimi ni Matsuwaru Mystery", "Eru Chitanda", "Hyouka", "10s"],
   ["Yasashisa no Riyuu", "ChouCho", "Hyouka", "10s"],
-  ["Hey Kids!!", "THE ORAL CIGARETTES", "Noragami Aragoto", "10s"],
   ["Aozora no Rhapsody", "fhána", "Miss Kobayashi's Dragon Maid", "10s"],
   ["Ai no Supreme!", "fhána", "Miss Kobayashi's Dragon Maid", "20s"],
   ["Platinum Disco", "Yuka Iguchi", "Nisemonogatari", "10s"],

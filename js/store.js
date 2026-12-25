@@ -135,6 +135,18 @@ export function saveState(state, { debounce = false } = {}) {
   return flushSave();
 }
 
+const songIndexCache = new WeakMap();
+
 export function songById(state, id) {
-  return state.songs.find((s) => s.id === id) || null;
+  if (!id || !state?.songs?.length) return null;
+  let cached = songIndexCache.get(state);
+  if (!cached || cached.ref !== state.songs || cached.len !== state.songs.length) {
+    const map = new Map();
+    for (let i = 0; i < state.songs.length; i += 1) {
+      map.set(state.songs[i].id, state.songs[i]);
+    }
+    cached = { ref: state.songs, len: state.songs.length, map };
+    songIndexCache.set(state, cached);
+  }
+  return cached.map.get(id) || null;
 }

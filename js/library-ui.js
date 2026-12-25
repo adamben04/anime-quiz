@@ -292,7 +292,7 @@ export function initLibrary(ctx) {
 
     const promise = resolvePreviews(state.songs, {
       signal: controller.signal,
-      concurrency: 2,
+      concurrency: 4,
       onProgress: (done, total, resolved) => {
         resolveBar.style.width = `${Math.round((done / total) * 100)}%`;
         resolveLabel.textContent = `Resolving ${done}/${total}… ${resolved} clips found`;

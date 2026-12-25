@@ -6,7 +6,7 @@ import {
   undo as engineUndo, canUndo, newTournament, rehydrateBracket, pickTournamentIds,
 } from "./bracket.js";
 import { findItunesMatch, applyMatch, isSafeMediaUrl, isPreviewExpired, refreshPreviewUrl } from "./api.js";
-import { handleTwoStep } from "./ui.js";
+import { handleTwoStep, setMediaSession } from "./ui.js";
 
 export function initBracket(ctx) {
   const { state, refs } = ctx;
@@ -17,6 +17,34 @@ export function initBracket(ctx) {
   let lastWinnerIds = [];
   let voteLockUntil = 0;
   let playToken = 0;
+  let preloadingKey = "";
+
+  // Quietly warm the next matchup's Deezer preview & album art while listening.
+  function preloadNextMatch() {
+    const b = state.bracket;
+    if (!b || b.phase !== "playing") return;
+    let nextIdx = b.matchIndex + 1;
+    while (nextIdx < b.matches.length && b.matches[nextIdx].isBye) nextIdx += 1;
+    const nextMatch = b.matches[nextIdx];
+    if (!nextMatch) return;
+    const key = `${nextMatch.leftId}|${nextMatch.rightId}`;
+    if (key === preloadingKey) return;
+    preloadingKey = key;
+    for (const id of [nextMatch.leftId, nextMatch.rightId]) {
+      const song = ctx.byId(id);
+      if (!song) continue;
+      if (song.artworkUrl) {
+        const img = new Image();
+        img.src = song.artworkUrl;
+      }
+      if (!isSafeMediaUrl(song.previewUrl) || isPreviewExpired(song.previewUrl)) {
+        const job = isSafeMediaUrl(song.previewUrl)
+          ? refreshPreviewUrl(song)
+          : findItunesMatch(song).then((m) => Boolean(applyMatch(song, m)));
+        job.then((ok) => { if (ok) ctx.save({ debounce: true }); }).catch(() => {});
+      }
+    }
+  }
 
   function bracketPoolIds() {
     const playable = ctx.playable();
@@ -131,6 +159,7 @@ export function initBracket(ctx) {
       match ? ctx.byId(match.rightId) : null);
     refs.undoBtn.disabled = !canUndo(b);
     updatePreviewButtons();
+    preloadNextMatch();
   }
 
   function currentSong(side) {
@@ -191,6 +220,14 @@ export function initBracket(ctx) {
     previewAudio.currentTime = 0;
     previewAudio.play().then(() => {
       updatePreviewButtons();
+      setMediaSession({
+        title: song.title,
+        artist: song.artist || "",
+        album: song.anime || "Anime Aux Bracket",
+        artworkUrl: song.artworkUrl || "",
+        onPlay: () => { previewAudio.play().catch(() => {}); updatePreviewButtons(); },
+        onPause: () => { previewAudio.pause(); updatePreviewButtons(); },
+      });
     }).catch(() => {
       previewSide = null;
       updatePreviewButtons();

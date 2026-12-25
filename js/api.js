@@ -207,11 +207,11 @@ export function applyMatch(song, match) {
   return true;
 }
 
-// Resolve previews for all unresolved songs with a small worker pool.
+// Resolve previews for all unresolved (or expired) songs with a small worker pool.
 // onProgress(done, total, resolvedCount) after each song; onEach(song)
 // after each success (for incremental save/render). Respects AbortSignal.
-export async function resolvePreviews(songs, { concurrency = 2, signal, onProgress, onEach } = {}) {
-  const queue = songs.filter((s) => !isSafeMediaUrl(s.previewUrl));
+export async function resolvePreviews(songs, { concurrency = 4, signal, onProgress, onEach } = {}) {
+  const queue = songs.filter((s) => !isSafeMediaUrl(s.previewUrl) || isPreviewExpired(s.previewUrl));
   let cursor = 0;
   let resolved = 0;
   const total = queue.length;
@@ -228,7 +228,7 @@ export async function resolvePreviews(songs, { concurrency = 2, signal, onProgre
         onEach?.(song);
       }
       onProgress?.(Math.min(cursor, total), total, resolved);
-      await delay(250);
+      await delay(120);
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(1, total)) }, worker));

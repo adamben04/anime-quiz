@@ -62,7 +62,7 @@ export function initQuiz(ctx) {
   function startTicking() {
     clearTicks();
     tickHandle = setInterval(() => {
-      if (phase !== "playing") return;
+      if (phase !== "playing" || !ctx.isActiveScreen("arena-quiz")) return;
       const elapsed = timer.elapsed(performance.now());
       const remainingMs = Math.max(0, QUIZ_TIME_LIMIT_MS - elapsed);
       refs.quizTimerDigits.textContent = formatTimer(remainingMs);
@@ -71,7 +71,7 @@ export function initQuiz(ctx) {
       refs.quizTimerBar.classList.toggle("danger", remainingMs < 5000);
       updateRingArc(remaining, remainingMs);
       if (elapsed >= QUIZ_TIME_LIMIT_MS) { finishStats(false, 0); reveal("timeout", 0); }
-    }, 100);
+    }, 50);
   }
 
   function showTimerReset() {
@@ -189,7 +189,10 @@ export function initQuiz(ctx) {
       onPause: () => audio.pause(),
       onNext: () => skipOrNext(),
     });
-    audio.play().catch(() => {
+    audio.play().then(() => {
+      if (token !== roundToken || !ctx.isActiveScreen("arena-quiz")) return;
+      if (phase === "loading" || phase === "awaiting") onPlaying();
+    }).catch(() => {
       if (token !== roundToken) return;
       phase = "awaiting";
       setStatus("Tap PLAY");
@@ -198,7 +201,9 @@ export function initQuiz(ctx) {
   }
 
   function onPlaying() {
-    if (phase !== "loading" && phase !== "paused" && phase !== "awaiting") return;
+    if (!ctx.isActiveScreen("arena-quiz")) return;
+    if (phase === "playing" && tickHandle) return;
+    if (phase !== "loading" && phase !== "paused" && phase !== "awaiting" && phase !== "playing") return;
     phase = "playing";
     timer.start(performance.now());
     setStatus("Name it");
@@ -207,7 +212,9 @@ export function initQuiz(ctx) {
   }
 
   function onPause() {
-    if (phase === "playing" || phase === "loading") {
+    if (!ctx.isActiveScreen("arena-quiz")) return;
+    // Ignore synthetic pause events fired while switching audio.src during loading.
+    if (phase === "playing" && audio.paused) {
       timer.pause(performance.now());
       phase = "paused";
       setStatus("Paused");
@@ -223,8 +230,11 @@ export function initQuiz(ctx) {
     }
     if (phase === "idle" || phase === "awaiting") {
       if (currentSong && (phase === "awaiting" || audio.src)) {
+        const token = roundToken;
         phase = "loading";
-        audio.play().catch(() => {
+        audio.play().then(() => {
+          if (token === roundToken && ctx.isActiveScreen("arena-quiz")) onPlaying();
+        }).catch(() => {
           phase = "awaiting";
           setStatus("Tap PLAY");
           updateControls();
@@ -237,11 +247,20 @@ export function initQuiz(ctx) {
     }
     if (phase === "playing" || phase === "loading") {
       audio.pause();
+      if (phase === "loading") {
+        phase = "paused";
+        setStatus("Paused");
+        clearTicks();
+        updateControls();
+      }
       return;
     }
     if (phase === "paused") {
+      const token = roundToken;
       phase = "loading";
-      audio.play().catch(() => {
+      audio.play().then(() => {
+        if (token === roundToken && ctx.isActiveScreen("arena-quiz")) onPlaying();
+      }).catch(() => {
         phase = "paused";
         setStatus("Tap PLAY");
         updateControls();

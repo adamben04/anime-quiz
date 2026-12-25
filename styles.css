@@ -36,8 +36,7 @@ body {
   display: flex;
   justify-content: center;
   background:
-    radial-gradient(ellipse 80% 50% at 20% -10%, rgba(255, 61, 113, 0.15), transparent 60%),
-    radial-gradient(ellipse 70% 50% at 85% 105%, rgba(124, 92, 255, 0.16), transparent 60%),
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(255, 61, 113, 0.14), transparent 65%),
     var(--bg);
 }
 
@@ -70,7 +69,7 @@ body {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
   padding-top: env(safe-area-inset-top);
-  padding-bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--nav-h) + 20px);
 }
 
 .screen {
@@ -715,7 +714,7 @@ body {
 
 /* ===== SONGS (Clean Library) ===== */
 .library-body {
-  padding: 14px 16px calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
+  padding: 14px 16px calc(var(--nav-h) + 24px);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -896,13 +895,13 @@ textarea.field { padding: 10px 12px; resize: vertical; }
 .bottom-nav {
   position: fixed;
   left: 50%;
-  bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px));
+  bottom: 12px;
   transform: translateX(-50%);
   width: min(calc(100% - 20px), 508px);
   height: var(--nav-h);
   padding: 4px;
   border-radius: 20px;
-  background: rgba(14, 14, 22, 0.94);
+  background: rgba(14, 14, 22, 0.96);
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.12);

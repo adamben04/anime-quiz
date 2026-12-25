@@ -204,8 +204,8 @@ export function initQuiz(ctx) {
     audio.play().then(() => {
       if (token !== roundToken || !ctx.isActiveScreen("arena-quiz")) return;
       if (phase === "loading" || phase === "awaiting") onPlaying();
-    }).catch(() => {
-      if (token !== roundToken) return;
+    }).catch((err) => {
+      if (token !== roundToken || err?.name === "AbortError") return;
       phase = "awaiting";
       setStatus("Tap PLAY");
       updateControls();
@@ -356,7 +356,7 @@ export function initQuiz(ctx) {
       refs.revealArt.removeAttribute("src");
     }
     refs.revealCard.hidden = false;
-    ctx.save();
+    ctx.save({ scope: "meta" });
     updateControls();
   }
 

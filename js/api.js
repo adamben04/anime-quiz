@@ -3,7 +3,7 @@
 // extractors are exported for tests.
 
 import { pickBestPreview, previewQueries } from "./matcher.js";
-import { coreTitle, createSong, dedupeSongs } from "./songs.js";
+import { coreTitle, createSong, dedupeSongs, songKey } from "./songs.js";
 import { delay } from "./util.js";
 
 export const APPLE_FETCH_TIMEOUT_MS = 12000;
@@ -236,11 +236,46 @@ export function applyMatch(song, match) {
   return true;
 }
 
+// Negative cache with 24h TTL so unresolvable songs aren't retried forever.
+const NEG_CACHE_KEY = "anime-music-arena.v4.negcache";
+const NEG_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+let negCacheMem = null;
+
+function loadNegCache() {
+  if (negCacheMem) return negCacheMem;
+  try {
+    negCacheMem = JSON.parse(localStorage.getItem(NEG_CACHE_KEY) || "{}") || {};
+  } catch {
+    negCacheMem = {};
+  }
+  return negCacheMem;
+}
+
+function isNegCached(song) {
+  if (typeof localStorage === "undefined") return false;
+  const cache = loadNegCache();
+  const ts = cache[songKey(song)];
+  if (!ts) return false;
+  if (Date.now() - ts > NEG_CACHE_TTL_MS) {
+    delete cache[songKey(song)];
+    return false;
+  }
+  return true;
+}
+
+function markNegCached(song) {
+  if (typeof localStorage === "undefined") return;
+  const cache = loadNegCache();
+  cache[songKey(song)] = Date.now();
+  try { localStorage.setItem(NEG_CACHE_KEY, JSON.stringify(cache)); } catch { /* ignore */ }
+}
+
 // Resolve previews for all unresolved (or expired) songs with a quota-safe worker pool.
-// onProgress(done, total, resolvedCount) after each song; onEach(song)
-// after each success (for incremental save/render). Respects AbortSignal.
+// Skips songs that failed within the last 24h (negative cache). Respects AbortSignal.
 export async function resolvePreviews(songs, { concurrency = 2, signal, onProgress, onEach } = {}) {
-  const queue = songs.filter((s) => !isSafeMediaUrl(s.previewUrl) || isPreviewExpired(s.previewUrl));
+  const queue = songs.filter((s) =>
+    (!isSafeMediaUrl(s.previewUrl) || isPreviewExpired(s.previewUrl)) && !isNegCached(s)
+  );
   let cursor = 0;
   let resolved = 0;
   const total = queue.length;
@@ -255,6 +290,8 @@ export async function resolvePreviews(songs, { concurrency = 2, signal, onProgre
       if (match && applyMatch(song, match)) {
         resolved += 1;
         onEach?.(song);
+      } else {
+        markNegCached(song);
       }
       onProgress?.(Math.min(cursor, total), total, resolved);
       await delay(240);

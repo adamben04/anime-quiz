@@ -6,6 +6,9 @@ import { deserializeBracket, rehydrateBracket } from "./bracket.js";
 
 export const STORAGE_KEY_V3 = "anime-music-arena.v3";
 export const STORAGE_KEY_V2 = "anime-music-arena.v2";
+export const KEY_SONGS = "anime-music-arena.v4.songs";
+export const KEY_BRACKET = "anime-music-arena.v4.bracket";
+export const KEY_META = "anime-music-arena.v4.meta";
 
 export function defaultSettings() {
   return {
@@ -57,6 +60,34 @@ function safeParse(raw) {
 export function loadState() {
   const state = emptyState();
 
+  // Preferred v4 partitioned keys (fast per-vote bracket writes, zero song re-serialization).
+  let rawSongs = null;
+  let rawBracket = null;
+  let rawMeta = null;
+  try {
+    rawSongs = localStorage.getItem(KEY_SONGS);
+    rawBracket = localStorage.getItem(KEY_BRACKET);
+    rawMeta = localStorage.getItem(KEY_META);
+  } catch { /* private mode */ }
+
+  if (rawSongs !== null || rawMeta !== null) {
+    const parsedSongs = safeParse(rawSongs);
+    const parsedMeta = safeParse(rawMeta) || {};
+    const parsedBracket = safeParse(rawBracket);
+    if (Array.isArray(parsedSongs)) {
+      state.songs = dedupeSongs(parsedSongs.map((s) => createSong(s)));
+    }
+    state.settings = { ...defaultSettings(), ...(parsedMeta.settings || {}) };
+    state.quizStats = { ...defaultQuizStats(), ...(parsedMeta.quizStats || {}) };
+    state.players = Array.isArray(parsedMeta.players) && parsedMeta.players.length
+      ? parsedMeta.players.map((p) => ({ name: String(p.name || "P").slice(0, 12), score: Number(p.score) || 0 }))
+      : defaultPlayers();
+    state.champions = Array.isArray(parsedMeta.champions) ? parsedMeta.champions : [];
+    const savedBracket = deserializeBracket(parsedBracket || null);
+    state.bracket = rehydrateBracket(savedBracket, state.songs.map((s) => s.id));
+    return state;
+  }
+
   let rawV3 = null;
   try { rawV3 = localStorage.getItem(STORAGE_KEY_V3); } catch { /* private mode */ }
   if (rawV3) {
@@ -71,10 +102,11 @@ export function loadState() {
       state.champions = Array.isArray(parsed.champions) ? parsed.champions : [];
       const savedBracket = deserializeBracket(parsed.bracket || null);
       state.bracket = rehydrateBracket(savedBracket, state.songs.map((s) => s.id));
+      saveState(state, { scope: "all" });
       return state;
     }
-    // Corrupt v3: preserve the raw blob instead of silently wiping.
-    const backupKey = `${STORAGE_KEY_V3}.corrupt-${Date.now()}`;
+    // Corrupt v3: preserve the raw blob under a single fixed backup key.
+    const backupKey = `${STORAGE_KEY_V3}.corrupt-latest`;
     try { localStorage.setItem(backupKey, rawV3); } catch { /* ignore */ }
     state.corruptBackupKey = backupKey;
   }
@@ -110,23 +142,43 @@ export function serializeState(state) {
 
 let saveTimer = null;
 let pendingState = null;
+const dirtyScopes = new Set();
 
 export function flushSave() {
-  if (!pendingState) return true;
+  if (!pendingState || !dirtyScopes.size) return true;
   clearTimeout(saveTimer);
   saveTimer = null;
   const s = pendingState;
+  const scopes = new Set(dirtyScopes);
   pendingState = null;
+  dirtyScopes.clear();
   try {
-    localStorage.setItem(STORAGE_KEY_V3, serializeState(s));
+    const writeAll = scopes.has("all");
+    if (writeAll || scopes.has("songs")) {
+      localStorage.setItem(KEY_SONGS, JSON.stringify(s.songs));
+    }
+    if (writeAll || scopes.has("bracket")) {
+      localStorage.setItem(KEY_BRACKET, JSON.stringify(s.bracket));
+    }
+    if (writeAll || scopes.has("meta")) {
+      localStorage.setItem(KEY_META, JSON.stringify({
+        version: 4,
+        savedAt: Date.now(),
+        settings: s.settings,
+        quizStats: s.quizStats,
+        players: s.players,
+        champions: s.champions,
+      }));
+    }
     return true;
   } catch {
     return false;
   }
 }
 
-export function saveState(state, { debounce = false } = {}) {
+export function saveState(state, { debounce = false, scope = "all" } = {}) {
   pendingState = state;
+  dirtyScopes.add(scope);
   if (debounce) {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flushSave, 150);

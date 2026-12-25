@@ -15,6 +15,18 @@ import { handleTwoStep } from "./ui.js";
 
 const PAGE = 30;
 
+const catalogSearchCache = new WeakMap();
+const songSearchCache = new WeakMap();
+
+function getSearchText(obj, cache) {
+  let txt = cache.get(obj);
+  if (txt === undefined) {
+    txt = normalizeText(`${obj.title || ""} ${obj.artist || ""} ${obj.anime || ""}`);
+    cache.set(obj, txt);
+  }
+  return txt;
+}
+
 export function initLibrary(ctx) {
   const { state, refs } = ctx;
   const previewAudio = refs.previewAudio;
@@ -139,7 +151,7 @@ export function initLibrary(ctx) {
     const eraFilter = catalogView.era;
     catalogVisible = POPULAR_CATALOG.filter((e) => {
       if (eraFilter !== "all" && e.era !== eraFilter) return false;
-      if (q && !normalizeText(`${e.title} ${e.artist} ${e.anime}`).includes(q)) return false;
+      if (q && !getSearchText(e, catalogSearchCache).includes(q)) return false;
       return true;
     });
 

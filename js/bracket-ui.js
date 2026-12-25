@@ -253,7 +253,8 @@ export function initBracket(ctx) {
         onPlay: () => { previewAudio.play().catch(() => {}); updatePreviewButtons(); },
         onPause: () => { previewAudio.pause(); updatePreviewButtons(); },
       });
-    }).catch(() => {
+    }).catch((err) => {
+      if (err?.name === "AbortError") return;
       previewSide = null;
       updatePreviewButtons();
       ctx.toast("Tap PLAY again");
@@ -290,8 +291,8 @@ export function initBracket(ctx) {
         });
       }
     }
-    // Immediate save so closing the iPhone app never loses tournament progress.
-    ctx.save();
+    // Immediate scoped save: writes only bracket (~10KB), never re-serializes 608 songs.
+    ctx.save({ scope: result.championId ? "all" : "bracket" });
     render();
   }
 

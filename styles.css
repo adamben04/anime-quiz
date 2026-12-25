@@ -804,6 +804,8 @@ textarea.field { padding: 10px 12px; resize: vertical; }
 .library-list-item {
   padding: 10px 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  content-visibility: auto;
+  contain-intrinsic-size: 62px;
 }
 .library-list-item:last-child { border-bottom: none; }
 
@@ -1036,6 +1038,20 @@ textarea.field { padding: 10px 12px; resize: vertical; }
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* Landscape car-mount layout */
+@media (orientation: landscape) and (max-height: 520px) {
+  .main-viewport { max-width: 100%; }
+  .bracket-gate { flex-direction: row; padding: 6px 14px 8px; }
+  .vs-divider { flex-direction: column; padding: 4px 0; }
+  .vs-line { width: 1px; height: auto; }
+  .song-card { min-height: 0; }
+  .quiz-body { flex-direction: row; align-items: center; gap: 16px; }
+  .timer-ring { width: 136px; height: 136px; }
+  .timer-digits { font-size: 30px; }
+  .quiz-choices { flex: 1; grid-template-columns: 1fr 1fr; }
+  .quiz-footer { flex-direction: column; width: 120px; margin-top: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

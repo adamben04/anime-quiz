@@ -125,7 +125,8 @@ export function initAux(ctx) {
       onPause: () => togglePlay(),
       onNext: () => nextTrack(),
     });
-    audio.play().then(updateUI).catch(() => {
+    audio.play().then(updateUI).catch((err) => {
+      if (err?.name === "AbortError") return;
       refs.auxMysterySub.textContent = "Tap PLAY to start audio";
       updateUI();
     });

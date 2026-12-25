@@ -29,6 +29,7 @@ const refs = {
   // bracket
   bracketRoundHud: $("bracket-round-hud"),
   bracketMatchHud: $("bracket-match-hud"),
+  bracketEraBtn: $("bracket-era-btn"),
   bracketRoundBar: $("bracket-round-bar"),
   bracketSizeChips: [...document.querySelectorAll("[data-size]")],
   bracketGate: $("bracket-gate"),
@@ -51,9 +52,11 @@ const refs = {
   championArt: $("champion-art"),
   championPlayBtn: $("champion-play"),
   championAgainBtn: $("champion-again"),
+  pastChampsEl: $("past-champs"),
   // quiz
   quizScoreHud: $("quiz-score-hud"),
   quizStreakHud: $("quiz-streak-hud"),
+  quizEraBtn: $("quiz-era-btn"),
   quizRoundHud: $("quiz-round-hud"),
   quizTimerWrap: $("quiz-timer-wrap"),
   quizTimerDigits: $("live-quiz-digits"),
@@ -132,7 +135,11 @@ const ctx = {
   refs,
   save: (opts) => saveState(state, opts),
   byId: (id) => songById(state, id),
-  playable: () => state.songs.filter((s) => isSafeMediaUrl(s.previewUrl)),
+  eraFilter: () => state.settings.eraFilter || "all",
+  playable: () => {
+    const era = state.settings.eraFilter || "all";
+    return state.songs.filter((s) => isSafeMediaUrl(s.previewUrl) && (era === "all" || s.era === era));
+  },
   flash,
   toast,
   announce: (text) => { if (refs.announceEl) refs.announceEl.textContent = text; },
@@ -225,6 +232,35 @@ function bootstrap() {
   } else if (state.songs.some((s) => !isSafeMediaUrl(s.previewUrl))) {
     libraryCtrl.resolveAll({ silent: true });
   }
+
+  const ERA_ORDER = ["all", "00s", "10s", "20s"];
+  function syncEraButtons() {
+    const era = state.settings.eraFilter || "all";
+    const label = era === "all" ? "ALL" : era.toUpperCase();
+    for (const btn of [refs.bracketEraBtn, refs.quizEraBtn]) {
+      if (!btn) continue;
+      btn.textContent = label;
+      btn.classList.toggle("is-filtered", era !== "all");
+    }
+  }
+  function cycleEra() {
+    const cur = state.settings.eraFilter || "all";
+    const next = ERA_ORDER[(ERA_ORDER.indexOf(cur) + 1) % ERA_ORDER.length];
+    state.settings.eraFilter = next;
+    saveState(state);
+    syncEraButtons();
+    bracketCtrl?.render();
+    toast(next === "all" ? "All eras" : `${next.toUpperCase()} mode`);
+  }
+  refs.bracketEraBtn?.addEventListener("click", () => {
+    cycleEra();
+    bracketCtrl?.restart();
+  });
+  refs.quizEraBtn?.addEventListener("click", () => {
+    cycleEra();
+    if (state.activeScreen === "arena-quiz") quizCtrl?.startRound();
+  });
+  syncEraButtons();
 
   bracketCtrl.render();
   quizCtrl.renderHud();

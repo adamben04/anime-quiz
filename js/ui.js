@@ -67,3 +67,30 @@ export function setMediaSession({ title = "Anime Aux", artist = "", album = "", 
     navigator.mediaSession.setActionHandler("nexttrack", onNext || null);
   } catch { /* unsupported browser */ }
 }
+
+// Subtle tactile haptics where supported (silently ignored on iOS Safari).
+export function haptic(pattern = 10) {
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(pattern);
+    }
+  } catch { /* ignore */ }
+}
+
+// Smooth short fade-out so stopping/switching tracks doesn't click on car aux.
+export function fadeOutAndPause(audio, ms = 110) {
+  if (!audio || audio.paused) return;
+  const startVol = audio.volume || 1;
+  const start = performance.now();
+  function step(now) {
+    const t = Math.min(1, (now - start) / ms);
+    audio.volume = Math.max(0, startVol * (1 - t));
+    if (t < 1 && !audio.paused) {
+      requestAnimationFrame(step);
+    } else {
+      audio.pause();
+      audio.volume = startVol;
+    }
+  }
+  requestAnimationFrame(step);
+}

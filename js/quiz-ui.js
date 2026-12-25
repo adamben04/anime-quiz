@@ -7,7 +7,7 @@ import {
 } from "./quiz.js";
 import { formatTimer } from "./util.js";
 import { isPreviewExpired, refreshPreviewUrl } from "./api.js";
-import { setMediaSession } from "./ui.js";
+import { setMediaSession, haptic, fadeOutAndPause } from "./ui.js";
 
 export function initQuiz(ctx) {
   const { state, refs } = ctx;
@@ -277,7 +277,8 @@ export function initQuiz(ctx) {
     roundToken += 1;
     clearTicks();
     timer.pause(performance.now());
-    audio.pause();
+    fadeOutAndPause(audio, 110);
+    haptic(kind === "correct" ? [12, 35, 18] : 22);
 
     const song = currentSong;
     const isCorrect = kind === "correct";
@@ -318,7 +319,8 @@ export function initQuiz(ctx) {
     roundToken += 1;
     clearTicks();
     timer.pause(performance.now());
-    audio.pause();
+    fadeOutAndPause(audio, 110);
+    haptic(kind === "correct" ? [12, 35, 18] : 22);
     if (phase === "playing" || phase === "paused" || phase === "loading") {
       phase = "idle";
     }

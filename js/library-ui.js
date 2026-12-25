@@ -290,6 +290,7 @@ export function initLibrary(ctx) {
     resolveProgress.hidden = false;
     resolveBar.style.width = "0%";
 
+    let lastRenderAt = 0;
     const promise = resolvePreviews(state.songs, {
       signal: controller.signal,
       concurrency: 4,
@@ -300,7 +301,11 @@ export function initLibrary(ctx) {
       },
       onEach: () => {
         ctx.save({ debounce: true });
-        render();
+        const now = performance.now();
+        if (now - lastRenderAt > 250) {
+          lastRenderAt = now;
+          render();
+        }
       },
     }).then(async (result) => {
       ctx.save();

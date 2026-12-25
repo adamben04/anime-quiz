@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=31">
+<link rel="stylesheet" href="./styles.css?v=32">
 </head>
 <body>
 
@@ -33,6 +33,7 @@
         <div class="top-bar-left">
           <h1 class="top-title" id="bracket-round-hud">ROUND OF 16</h1>
           <span class="top-pill" id="bracket-match-hud">1 / 8</span>
+          <button type="button" class="top-pill era-pill" id="bracket-era-btn" title="Filter era">ALL</button>
         </div>
         <div class="top-bar-right" id="bracket-actions">
           <button type="button" class="icon-pill" id="btn-undo-vote" aria-label="Undo last vote" title="Undo">↩</button>
@@ -91,6 +92,7 @@
           <button type="button" class="action-btn secondary" id="champion-play">▶ PLAY</button>
           <button type="button" class="action-btn primary" id="champion-again">NEW BRACKET</button>
         </div>
+        <div class="past-champs" id="past-champs" hidden></div>
       </div>
     </section>
 
@@ -100,6 +102,7 @@
         <div class="top-bar-left">
           <span class="top-title" id="quiz-score-hud">0 PTS</span>
           <span class="top-pill accent" id="quiz-streak-hud">🔥 0</span>
+          <button type="button" class="top-pill era-pill" id="quiz-era-btn" title="Filter era">ALL</button>
         </div>
         <span class="top-pill" id="quiz-round-hud"></span>
       </header>
@@ -293,6 +296,6 @@
 <audio id="quiz-audio" preload="none"></audio>
 <audio id="preview-audio" preload="none"></audio>
 <noscript><p style="padding:20px;font-family:sans-serif;color:#fff">Enable JavaScript to use Anime Aux.</p></noscript>
-<script type="module" src="./js/main.js?v=31"></script>
+<script type="module" src="./js/main.js?v=32"></script>
 </body>
 </html>

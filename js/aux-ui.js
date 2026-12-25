@@ -3,7 +3,7 @@
 
 import { pickQuizSong } from "./quiz.js";
 import { isPreviewExpired, refreshPreviewUrl } from "./api.js";
-import { setMediaSession } from "./ui.js";
+import { setMediaSession, haptic, fadeOutAndPause } from "./ui.js";
 
 export function initAux(ctx) {
   const { state, refs } = ctx;
@@ -36,6 +36,7 @@ export function initAux(ctx) {
       plus.setAttribute("aria-label", `Add point to ${p.name}`);
       plus.addEventListener("click", () => {
         p.score = (p.score || 0) + 1;
+        haptic(12);
         ctx.save();
         renderPlayers();
       });
@@ -128,6 +129,7 @@ export function initAux(ctx) {
   function reveal() {
     if (!currentSong) return;
     revealed = true;
+    haptic([10, 28, 16]);
     refs.auxAnswerTitle.textContent = currentSong.title;
     refs.auxAnswerMeta.textContent =
       `${currentSong.anime ? `${currentSong.anime} · ` : ""}${currentSong.artist}`;

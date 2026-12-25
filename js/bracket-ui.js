@@ -6,7 +6,7 @@ import {
   undo as engineUndo, canUndo, newTournament, rehydrateBracket, pickTournamentIds,
 } from "./bracket.js";
 import { findItunesMatch, applyMatch, isSafeMediaUrl, isPreviewExpired, refreshPreviewUrl } from "./api.js";
-import { handleTwoStep, setMediaSession } from "./ui.js";
+import { handleTwoStep, setMediaSession, haptic, fadeOutAndPause } from "./ui.js";
 
 export function initBracket(ctx) {
   const { state, refs } = ctx;
@@ -61,7 +61,7 @@ export function initBracket(ctx) {
     playToken += 1;
     previewSide = null;
     resolvingSide = null;
-    previewAudio.pause();
+    fadeOutAndPause(previewAudio, 100);
   }
 
   function setCard(panel, voteBtn, artEl, winsEl, song, emptyTitle, emptySubtitle) {
@@ -145,6 +145,30 @@ export function initBracket(ctx) {
         refs.championArt.hidden = true;
       }
       refs.championPlayBtn.disabled = false;
+      if (refs.pastChampsEl) {
+        const recent = (state.champions || []).slice(-5).reverse();
+        if (recent.length > 0) {
+          const frag = document.createDocumentFragment();
+          const lbl = document.createElement("div");
+          lbl.className = "past-champs-label";
+          lbl.textContent = "PAST CHAMPS";
+          frag.appendChild(lbl);
+          for (const c of recent) {
+            const row = document.createElement("div");
+            row.className = "past-champ-row";
+            const t = document.createElement("span");
+            t.textContent = c.title;
+            const n = document.createElement("span");
+            n.textContent = `#${c.tournament || "?"}`;
+            row.append(t, n);
+            frag.appendChild(row);
+          }
+          refs.pastChampsEl.replaceChildren(frag);
+          refs.pastChampsEl.hidden = false;
+        } else {
+          refs.pastChampsEl.hidden = true;
+        }
+      }
       ctx.announce(`Champion: ${championSong.title}`);
       return;
     }
@@ -246,6 +270,7 @@ export function initBracket(ctx) {
     if (!winnerId) return;
 
     stopPreview();
+    haptic(10);
     const result = engineVote(b, sideIndex);
     if (!result) return;
     voteLockUntil = Date.now() + 280;

@@ -162,7 +162,7 @@ export function vote(state, side) {
   if (finishesRound) {
     state.history.push(snapshotBracket(state));
   } else {
-    state.history.push({ kind: "match", matchIndex: prevMatchIndex, nextLen: prevNextLen });
+    state.history.push({ kind: "match", matchIndex: prevMatchIndex, nextLen: prevNextLen, winnerId });
   }
   if (state.history.length > 20) state.history.shift();
 
@@ -242,6 +242,9 @@ export function rehydrateBracket(saved, songIds) {
   ].filter(Boolean);
   if (songIds.length < 2) {
     return createBracket(songIds);
+  }
+  if (saved.phase === "champion" && saved.championId && ids.has(saved.championId)) {
+    return saved;
   }
   if (saved.phase === "champion" || saved.phase === "empty" || saved.matches.length === 0) {
     return createBracket(pickTournamentIds(songIds, saved.size || 32));

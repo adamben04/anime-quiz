@@ -7,8 +7,9 @@ import {
 import { POPULAR_CATALOG } from "./catalog.js";
 import {
   importApplePlaylist, resolvePreviews, findItunesMatch, applyMatch,
-  isSafeMediaUrl, normalizeApplePlaylistUrl,
+  isSafeMediaUrl, isPreviewExpired, normalizeApplePlaylistUrl,
 } from "./api.js";
+import { defaultQuizStats } from "./store.js";
 import { normalizeText, downloadFile, delay } from "./util.js";
 import { handleTwoStep } from "./ui.js";
 
@@ -283,7 +284,7 @@ export function initLibrary(ctx) {
 
   async function resolveAll({ silent = false } = {}) {
     if (resolving) return resolving.promise;
-    const unresolved = state.songs.filter((s) => !isSafeMediaUrl(s.previewUrl));
+    const unresolved = state.songs.filter((s) => !isSafeMediaUrl(s.previewUrl) || isPreviewExpired(s.previewUrl));
     if (!unresolved.length) {
       if (!silent) { setStatus("Every song already has a clip."); ctx.toast("All songs have clips ✓"); }
       render({ force: true });
@@ -363,6 +364,7 @@ export function initLibrary(ctx) {
     } else {
       ctx.stopBracketPreview?.();
       ctx.quizStop?.();
+      ctx.auxStop?.();
       previewAudio.src = song.previewUrl;
       previewAudio.currentTime = 0;
       playingId = song.id;
@@ -475,7 +477,7 @@ export function initLibrary(ctx) {
     handleTwoStep(btn, "SURE? ERASES ALL", () => {
       state.songs = [];
       state.champions = [];
-      state.quizStats = { score: 0, streak: 0, bestStreak: 0, correct: 0, total: 0, round: 0, lastSongId: null };
+      state.quizStats = defaultQuizStats();
       previewAudio.pause();
       playingId = null;
       ctx.save();

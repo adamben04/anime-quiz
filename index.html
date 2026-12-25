@@ -14,8 +14,10 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.deezer.com">
+<link rel="preconnect" href="https://cdns-images.dzcdn.net" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=35">
+<link rel="stylesheet" href="./styles.css?v=36">
 </head>
 <body>
 
@@ -55,7 +57,7 @@
 
       <div class="bracket-gate" id="bracket-gate">
         <article class="song-card card-a" id="left-panel">
-          <img class="card-art" id="left-art" alt="" hidden>
+          <img class="card-art" id="left-art" alt="" decoding="async" fetchpriority="high" hidden>
           <div class="card-scrim" aria-hidden="true"></div>
           <button type="button" class="vote-area" id="left-vote">
             <span class="panel-song">Loading…</span>
@@ -72,7 +74,7 @@
         </div>
 
         <article class="song-card card-b" id="right-panel">
-          <img class="card-art" id="right-art" alt="" hidden>
+          <img class="card-art" id="right-art" alt="" decoding="async" fetchpriority="high" hidden>
           <div class="card-scrim" aria-hidden="true"></div>
           <button type="button" class="vote-area" id="right-vote">
             <span class="panel-song">Loading…</span>
@@ -84,7 +86,7 @@
       </div>
 
       <div class="champion-card" id="champion-card" hidden>
-        <img class="champion-art" id="champion-art" alt="" hidden>
+        <img class="champion-art" id="champion-art" alt="" decoding="async" hidden>
         <p class="champion-kicker">WINNER</p>
         <h2 class="champion-title" id="champion-title">—</h2>
         <p class="champion-meta" id="champion-meta"></p>
@@ -123,7 +125,7 @@
 
         <div class="reveal-card" id="quiz-reveal" hidden>
           <p class="reveal-headline" id="reveal-headline">CORRECT</p>
-          <img class="reveal-art" id="reveal-art" alt="" hidden>
+          <img class="reveal-art" id="reveal-art" alt="" decoding="async" hidden>
           <p class="reveal-title" id="reveal-title">—</p>
           <p class="reveal-meta" id="reveal-meta"></p>
           <p class="reveal-points" id="reveal-points"></p>
@@ -159,7 +161,7 @@
           </div>
 
           <div class="aux-answer" id="aux-answer" hidden>
-            <img class="aux-art" id="aux-answer-art" alt="" hidden>
+            <img class="aux-art" id="aux-answer-art" alt="" decoding="async" hidden>
             <p class="aux-answer-title" id="aux-answer-title">—</p>
             <p class="aux-answer-meta" id="aux-answer-meta"></p>
           </div>
@@ -304,6 +306,6 @@
 <audio id="quiz-audio" preload="none"></audio>
 <audio id="preview-audio" preload="none"></audio>
 <noscript><p style="padding:20px;font-family:sans-serif;color:#fff">Enable JavaScript to use Anime Aux.</p></noscript>
-<script type="module" src="./js/main.js?v=35"></script>
+<script type="module" src="./js/main.js?v=36"></script>
 </body>
 </html>

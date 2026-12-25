@@ -1,6 +1,6 @@
 // Bump CACHE_VERSION whenever precached assets change. The app shell is
 // versioned here only (no ?v= query strings to drift out of sync).
-const CACHE_VERSION = "v35";
+const CACHE_VERSION = "v36";
 const STATIC_CACHE = `anime-music-arena-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `anime-music-arena-runtime-${CACHE_VERSION}`;
 
@@ -9,7 +9,6 @@ const APP_SHELL = [
   "./index.html",
   "./styles.css",
   "./manifest.webmanifest",
-  "./service-worker.js",
   "./js/main.js",
   "./js/util.js",
   "./js/songs.js",
@@ -79,16 +78,21 @@ async function handleNavigate(request) {
     }
     return response;
   });
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 1800));
   try {
-    return await network;
+    return await Promise.race([network, timeout]);
   } catch {
     const cached = (await caches.match(request, { ignoreSearch: true })) ||
       (await caches.match("./index.html", { ignoreSearch: true }));
     if (cached) return cached;
-    return new Response(
-      "<!doctype html><html><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Offline</title><body style='font-family:system-ui;background:#09090c;color:#f8fafc;padding:24px'><h1>Offline</h1><p>Reconnect and refresh to continue.</p></body></html>",
-      { headers: { "Content-Type": "text/html; charset=UTF-8" } }
-    );
+    try {
+      return await network;
+    } catch {
+      return new Response(
+        "<!doctype html><html><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Offline</title><body style='font-family:system-ui;background:#09090c;color:#f8fafc;padding:24px'><h1>Offline</h1><p>Reconnect and refresh to continue.</p></body></html>",
+        { headers: { "Content-Type": "text/html; charset=UTF-8" } }
+      );
+    }
   }
 }
 

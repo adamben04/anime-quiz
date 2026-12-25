@@ -7,7 +7,7 @@ import {
 } from "./quiz.js";
 import { formatTimer } from "./util.js";
 import { isPreviewExpired, refreshPreviewUrl } from "./api.js";
-import { setMediaSession, haptic, fadeOutAndPause } from "./ui.js";
+import { setMediaSession, haptic, fadeOutAndPause, cancelFade } from "./ui.js";
 
 export function initQuiz(ctx) {
   const { state, refs } = ctx;
@@ -176,6 +176,7 @@ export function initQuiz(ctx) {
       ctx.save();
     }
 
+    cancelFade(audio);
     audio.src = song.previewUrl;
     audio.currentTime = 0;
     setMediaSession({
@@ -183,9 +184,10 @@ export function initQuiz(ctx) {
       artist: "Anime Aux Quiz",
       album: "Guess the song!",
       artworkUrl: "",
+      playbackState: "playing",
       onPlay: () => audio.play().catch(() => {}),
       onPause: () => audio.pause(),
-      onNext: () => skip(),
+      onNext: () => skipOrNext(),
     });
     audio.play().catch(() => {
       if (token !== roundToken) return;
@@ -347,6 +349,7 @@ export function initQuiz(ctx) {
 
   audio.addEventListener("playing", () => {
     errorSkipStreak = 0;
+    errorRetriedId = null;
     onPlaying();
   });
   audio.addEventListener("pause", onPause);

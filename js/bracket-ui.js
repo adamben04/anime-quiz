@@ -6,7 +6,7 @@ import {
   undo as engineUndo, canUndo, newTournament, rehydrateBracket, pickTournamentIds,
 } from "./bracket.js";
 import { findItunesMatch, applyMatch, isSafeMediaUrl, isPreviewExpired, refreshPreviewUrl } from "./api.js";
-import { handleTwoStep, setMediaSession, haptic, fadeOutAndPause } from "./ui.js";
+import { handleTwoStep, setMediaSession, haptic, fadeOutAndPause, cancelFade } from "./ui.js";
 
 export function initBracket(ctx) {
   const { state, refs } = ctx;
@@ -59,6 +59,7 @@ export function initBracket(ctx) {
       if (song.artworkUrl) {
         const img = new Image();
         img.src = song.artworkUrl;
+        img.decode?.().catch(() => {});
       }
       if (!isSafeMediaUrl(song.previewUrl) || isPreviewExpired(song.previewUrl)) {
         const job = isSafeMediaUrl(song.previewUrl)
@@ -87,7 +88,7 @@ export function initBracket(ctx) {
     fadeOutAndPause(previewAudio, 100);
   }
 
-  function setCard(panel, voteBtn, artEl, winsEl, song, emptyTitle, emptySubtitle) {
+  function setCard(panel, voteBtn, artEl, winsEl, song, emptyTitle = "—", emptySubtitle = "") {
     if (!song) {
       panel.classList.add("is-disabled");
       voteBtn.disabled = true;
@@ -225,11 +226,10 @@ export function initBracket(ctx) {
       const ok = isSafeMediaUrl(song.previewUrl)
         ? await refreshPreviewUrl(song)
         : Boolean(applyMatch(song, await findItunesMatch(song)));
-      resolvingSide = null;
       if (token !== playToken || !currentSong(side) || currentSong(side).id !== song.id) {
-        updatePreviewButtons();
         return;
       }
+      resolvingSide = null;
       if (!ok) {
         updatePreviewButtons();
         ctx.toast(`No clip for “${song.title}”`);
@@ -239,6 +239,7 @@ export function initBracket(ctx) {
       ctx.libraryRender?.();
     }
 
+    cancelFade(previewAudio);
     previewSide = side;
     previewAudio.src = song.previewUrl;
     previewAudio.currentTime = 0;
@@ -296,11 +297,19 @@ export function initBracket(ctx) {
 
   function doUndo() {
     stopPreview();
+    const wasChampion = state.bracket?.phase === "champion";
+    const tourneyNum = state.bracket?.tournament;
     if (engineUndo(state.bracket)) {
       const undoneWinnerId = lastWinnerIds.pop();
       if (undoneWinnerId) {
         const s = ctx.byId(undoneWinnerId);
         if (s) s.wins = Math.max(0, (s.wins || 0) - 1);
+      }
+      if (wasChampion && Array.isArray(state.champions)) {
+        const idx = state.champions.findLastIndex
+          ? state.champions.findLastIndex((c) => c.tournament === tourneyNum)
+          : state.champions.map((c) => c.tournament).lastIndexOf(tourneyNum);
+        if (idx >= 0) state.champions.splice(idx, 1);
       }
       ctx.save();
       render();
@@ -342,13 +351,17 @@ export function initBracket(ctx) {
   refs.championPlayBtn.addEventListener("click", async () => {
     const champ = ctx.byId(state.bracket?.championId);
     if (!champ) return;
+    const token = ++playToken;
     if (!isSafeMediaUrl(champ.previewUrl) || isPreviewExpired(champ.previewUrl)) {
       const ok = isSafeMediaUrl(champ.previewUrl)
         ? await refreshPreviewUrl(champ)
         : Boolean(applyMatch(champ, await findItunesMatch(champ)));
+      if (token !== playToken || !ctx.isActiveScreen("arena-bracket")) return;
       if (!ok) { ctx.toast("No clip available"); return; }
       ctx.save();
     }
+    if (token !== playToken || !ctx.isActiveScreen("arena-bracket")) return;
+    cancelFade(previewAudio);
     previewAudio.src = champ.previewUrl;
     previewAudio.currentTime = 0;
     previewAudio.play().catch(() => ctx.toast("Tap PLAY again"));

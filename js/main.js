@@ -8,7 +8,7 @@ import { initBracket } from "./bracket-ui.js";
 import { initQuiz } from "./quiz-ui.js";
 import { initAux } from "./aux-ui.js";
 import { initLibrary } from "./library-ui.js";
-import { createFlash, createToast } from "./ui.js";
+import { createFlash, createToast, withViewTransition, createWakeLock } from "./ui.js";
 
 const state = loadState();
 
@@ -127,6 +127,7 @@ const refs = {
 
 const flash = createFlash(refs.splashOverlay, refs.splashTitle, refs.splashSub);
 const toast = createToast(refs.toastEl);
+const wakeLock = createWakeLock();
 
 let bracketCtrl = null;
 let quizCtrl = null;
@@ -151,6 +152,7 @@ const ctx = {
   bracketRender: () => bracketCtrl?.render(),
   stopBracketPreview: () => bracketCtrl?.stopPreview(),
   quizStop: () => quizCtrl?.stop(),
+  auxStop: () => auxCtrl?.stop(),
   quizRenderHud: () => quizCtrl?.renderHud(),
   autoResolve: (opts) => libraryCtrl?.resolveAll(opts),
   onSongsChanged: ({ hardReset = false } = {}) => {
@@ -165,19 +167,24 @@ const ctx = {
 };
 
 function switchContext(screenId) {
-  state.activeScreen = screenId;
-  refs.screens.forEach((s) => s.classList.toggle("active", s.id === screenId));
-  refs.navItems.forEach((btn) => {
-    const active = btn.dataset.screen === screenId;
-    btn.classList.toggle("active-tab", active);
-    if (active) btn.setAttribute("aria-current", "page");
-    else btn.removeAttribute("aria-current");
+  if (state.activeScreen === screenId) return;
+  withViewTransition(() => {
+    state.activeScreen = screenId;
+    refs.screens.forEach((s) => s.classList.toggle("active", s.id === screenId));
+    refs.navItems.forEach((btn) => {
+      const active = btn.dataset.screen === screenId;
+      btn.classList.toggle("active-tab", active);
+      if (active) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
+    });
+    if (screenId !== "arena-quiz") quizCtrl?.stop();
+    if (screenId !== "arena-aux") auxCtrl?.stop();
+    if (screenId !== "arena-bracket") bracketCtrl?.stopPreview();
+    const deck = document.querySelector(".screen-deck");
+    if (deck) deck.scrollTop = 0;
   });
-  if (screenId !== "arena-quiz") quizCtrl?.stop();
-  if (screenId !== "arena-aux") auxCtrl?.stop();
-  if (screenId !== "arena-bracket") bracketCtrl?.stopPreview();
-  const deck = document.querySelector(".screen-deck");
-  if (deck) deck.scrollTop = 0;
+  if (screenId === "arena-library") wakeLock.release();
+  else wakeLock.request();
   if (screenId === "arena-quiz" && quizCtrl?.phase === "idle") {
     quizCtrl.startRound();
   }
@@ -192,6 +199,7 @@ function bindGlobalEvents() {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       flushSave();
+      bracketCtrl?.stopPreview();
       quizCtrl?.pauseForVisibility();
       auxCtrl?.stop();
     }
@@ -272,6 +280,7 @@ function bootstrap() {
   bracketCtrl.render();
   quizCtrl.renderHud();
   libraryCtrl.render({ force: true });
+  wakeLock.request();
 }
 
 state.activeScreen = "arena-bracket";

@@ -51,7 +51,7 @@ export function handleTwoStep(button, armedLabel, onConfirm) {
 }
 
 // Update iPhone lock screen / car head-unit MediaSession safely.
-export function setMediaSession({ title = "Anime Aux", artist = "", album = "", artworkUrl = "", onPlay, onPause, onNext } = {}) {
+export function setMediaSession({ title = "Anime Aux", artist = "", album = "", artworkUrl = "", playbackState = "", onPlay, onPause, onNext, onPrev } = {}) {
   try {
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     if (typeof MediaMetadata !== "undefined") {
@@ -62,9 +62,11 @@ export function setMediaSession({ title = "Anime Aux", artist = "", album = "", 
         artwork: artworkUrl ? [{ src: artworkUrl, sizes: "500x500", type: "image/jpeg" }] : [],
       });
     }
+    if (playbackState) navigator.mediaSession.playbackState = playbackState;
     navigator.mediaSession.setActionHandler("play", onPlay || null);
     navigator.mediaSession.setActionHandler("pause", onPause || null);
     navigator.mediaSession.setActionHandler("nexttrack", onNext || null);
+    navigator.mediaSession.setActionHandler("previoustrack", onPrev || null);
   } catch { /* unsupported browser */ }
 }
 
@@ -77,20 +79,86 @@ export function haptic(pattern = 10) {
   } catch { /* ignore */ }
 }
 
-// Smooth short fade-out so stopping/switching tracks doesn't click on car aux.
-export function fadeOutAndPause(audio, ms = 110) {
-  if (!audio || audio.paused) return;
-  const startVol = audio.volume || 1;
+// Cancelable per-<audio> fade-out so rapid track/screen switches never let an
+// old fade loop mute or pause a newly started track.
+const fadeHandles = new WeakMap();
+
+export function cancelFade(audio) {
+  if (!audio) return;
+  const active = fadeHandles.get(audio);
+  if (active) {
+    cancelAnimationFrame(active.raf);
+    audio.volume = active.baseVol;
+    fadeHandles.delete(audio);
+  }
+}
+
+export function fadeOutAndPause(audio, ms = 100) {
+  if (!audio || audio.paused) {
+    cancelFade(audio);
+    return;
+  }
+  const existing = fadeHandles.get(audio);
+  const baseVol = existing ? existing.baseVol : (audio.volume || 1);
+  if (existing) cancelAnimationFrame(existing.raf);
+  const startVol = audio.volume || baseVol;
   const start = performance.now();
+  const state = { raf: 0, baseVol };
+  fadeHandles.set(audio, state);
   function step(now) {
+    if (fadeHandles.get(audio) !== state) return;
     const t = Math.min(1, (now - start) / ms);
     audio.volume = Math.max(0, startVol * (1 - t));
     if (t < 1 && !audio.paused) {
-      requestAnimationFrame(step);
+      state.raf = requestAnimationFrame(step);
     } else {
       audio.pause();
-      audio.volume = startVol;
+      audio.volume = baseVol;
+      fadeHandles.delete(audio);
     }
   }
-  requestAnimationFrame(step);
+  state.raf = requestAnimationFrame(step);
+}
+
+// Same-document View Transitions API progressive enhancement.
+export function withViewTransition(fn) {
+  try {
+    if (
+      typeof document === "undefined" ||
+      typeof document.startViewTransition !== "function" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      fn();
+      return;
+    }
+    document.startViewTransition(fn);
+  } catch {
+    fn();
+  }
+}
+
+// Screen Wake Lock manager: keeps iPhone dash screen awake during road trips
+// and cleanly re-acquires after visibilitychange.
+export function createWakeLock() {
+  let sentinel = null;
+  let wanted = false;
+  async function request() {
+    wanted = true;
+    if (sentinel || typeof navigator === "undefined" || !("wakeLock" in navigator)) return;
+    if (document.visibilityState !== "visible") return;
+    try {
+      sentinel = await navigator.wakeLock.request("screen");
+      sentinel.addEventListener("release", () => { sentinel = null; });
+    } catch { sentinel = null; }
+  }
+  async function release() {
+    wanted = false;
+    if (!sentinel) return;
+    try { await sentinel.release(); } catch { /* ignore */ }
+    sentinel = null;
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && wanted) request();
+  });
+  return { request, release };
 }

@@ -48,8 +48,8 @@ export function isPreviewExpired(url, nowSec = Math.floor(Date.now() / 1000)) {
   if (!url) return false;
   const m = String(url).match(/hdnea=exp=(\d+)/i);
   if (!m) return false;
-  // Refresh 30s before actual expiry so playback never cuts out mid-round.
-  return Number(m[1]) <= nowSec + 30;
+  // Refresh 90s before actual expiry so playback never cuts out mid-round.
+  return Number(m[1]) <= nowSec + 90;
 }
 
 function loadJsonp(url, timeoutMs = ITUNES_FETCH_TIMEOUT_MS, callbackParam = "callback") {
@@ -98,20 +98,28 @@ async function searchDeezer(query, limit = 10, attempt = 0) {
   }));
 }
 
+const inFlightRefreshes = new Map();
+
 export async function refreshPreviewUrl(song) {
   if (!song) return false;
-  const dzId = song.deezerId || (String(song.trackId || "").startsWith("dz:") ? String(song.trackId).slice(3) : "");
-  if (dzId) {
-    const data = await loadJsonp(`https://api.deezer.com/track/${encodeURIComponent(dzId)}?output=jsonp`, ITUNES_FETCH_TIMEOUT_MS);
-    if (data?.preview && isSafeMediaUrl(data.preview)) {
-      song.previewUrl = data.preview;
-      if (data.album?.cover_big) song.artworkUrl = data.album.cover_big;
-      return true;
+  const key = song.id || `${song.title}::${song.artist}`;
+  if (inFlightRefreshes.has(key)) return inFlightRefreshes.get(key);
+  const promise = (async () => {
+    const dzId = song.deezerId || (String(song.trackId || "").startsWith("dz:") ? String(song.trackId).slice(3) : "");
+    if (dzId) {
+      const data = await loadJsonp(`https://api.deezer.com/track/${encodeURIComponent(dzId)}?output=jsonp`, ITUNES_FETCH_TIMEOUT_MS);
+      if (data?.preview && isSafeMediaUrl(data.preview)) {
+        song.previewUrl = data.preview;
+        if (data.album?.cover_big) song.artworkUrl = data.album.cover_big;
+        return true;
+      }
     }
-  }
-  const match = await findItunesMatch(song);
-  if (match && applyMatch(song, match)) return true;
-  return false;
+    const match = await findItunesMatch(song);
+    if (match && applyMatch(song, match)) return true;
+    return false;
+  })().finally(() => { inFlightRefreshes.delete(key); });
+  inFlightRefreshes.set(key, promise);
+  return promise;
 }
 
 function searchItunesJsonp(query, limit, country, timeoutMs = ITUNES_FETCH_TIMEOUT_MS) {

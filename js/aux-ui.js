@@ -3,7 +3,7 @@
 
 import { pickQuizSong } from "./quiz.js";
 import { isPreviewExpired, refreshPreviewUrl } from "./api.js";
-import { setMediaSession, haptic, fadeOutAndPause } from "./ui.js";
+import { setMediaSession, haptic, fadeOutAndPause, cancelFade } from "./ui.js";
 
 export function initAux(ctx) {
   const { state, refs } = ctx;
@@ -107,6 +107,7 @@ export function initAux(ctx) {
       ctx.save();
     }
 
+    cancelFade(audio);
     audio.src = song.previewUrl;
     audio.currentTime = 0;
     setMediaSession({
@@ -114,6 +115,7 @@ export function initAux(ctx) {
       artist: "Anime Aux Party",
       album: "Call out the anime!",
       artworkUrl: "",
+      playbackState: "playing",
       onPlay: () => togglePlay(),
       onPause: () => togglePlay(),
       onNext: () => nextTrack(),
@@ -196,6 +198,7 @@ export function initAux(ctx) {
 
   audio.addEventListener("playing", () => {
     errorSkipStreak = 0;
+    errorRetriedId = null;
     updateUI();
   });
   audio.addEventListener("pause", updateUI);

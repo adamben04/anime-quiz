@@ -902,6 +902,7 @@ textarea.field { padding: 10px 12px; resize: vertical; }
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   z-index: 100;
+  view-transition-name: bottom-nav;
 }
 
 .nav-item {

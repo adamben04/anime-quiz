@@ -436,6 +436,27 @@ const ENTRIES = [
   ["Kaze wo Sagashite", "Mari Yaguchi & Straw Hat", "One Piece", "10s"],
   ["Wake up!", "AAA", "One Piece", "10s"],
   ["LOST HEAVEN", "L'Arc-en-Ciel", "Fullmetal Alchemist", "00s"],
+
+  // From Spotify playlist 673s9SJJfSrpd0ngZn3kWe (original artists)
+  ["Sora to Utsuro", "sasanomaly", "The Case Study of Vanitas", "20s"],
+  ["Gamushara", "Miyuna", "Black Clover", "10s"],
+  ["Let Me Be With You", "ROUND TABLE feat. Nino", "Chobits", "00s"],
+  ["Kanashii Ureshii", "frederic", "Love and Lies", "10s"],
+  ["Kamisama Hajimemashita", "Hanae", "Kamisama Kiss", "10s"],
+  ["V.I.P", "SID", "Magi: The Labyrinth of Magic", "10s"],
+  ["Monochrome no Kiss", "SID", "Black Butler", "00s"],
+  ["ENAMEL", "SID", "Black Butler: Book of Circus", "10s"],
+  ["SHIVER", "the GazettE", "Black Butler II", "10s"],
+  ["Identity", "Mikio Sakai", "Chivalry of a Failed Knight", "10s"],
+  ["rashisa", "SUPER BEAVER", "Barakamon", "10s"],
+  ["PINK BLOOD", "Hikaru Utada", "To Your Eternity", "20s"],
+  ["Toumei Datta Sekai", "Motohiro Hata", "Naruto Shippuden", "10s"],
+  ["Hello,world!", "BUMP OF CHICKEN", "Blood Blockade Battlefront", "10s"],
+  ["FREEDOM", "BLUE ENCOUNT", "Banana Fish", "10s"],
+  ["found & lost", "Survive Said The Prophet", "Banana Fish", "10s"],
+  ["Chouzetsu Dynamic!", "Kazuya Yoshii", "Dragon Ball Super", "10s"],
+  ["Kuusou Mesorogiwi", "Yousei Teikoku", "Future Diary", "10s"],
+  ["Daten", "Creepy Nuts", "Call of the Night", "20s"],
 ];
 
 const seen = new Set();

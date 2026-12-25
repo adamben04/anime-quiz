@@ -162,6 +162,13 @@ export function initQuiz(ctx) {
     stats.round += 1;
     song.quizSeen = (song.quizSeen || 0) + 1;
     choices = buildChoices(song, pool);
+    // Preload & decode reveal artwork immediately so it appears instantaneously after guessing.
+    if (song.artworkUrl) {
+      const preloadImg = new Image();
+      preloadImg.src = song.artworkUrl;
+      preloadImg.decode?.().catch(() => {});
+      refs.revealArt.src = song.artworkUrl;
+    }
     ctx.save();
 
     renderHud();

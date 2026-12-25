@@ -520,6 +520,18 @@ const ENTRIES = [
   ["That Band", "Kessoku Band", "Bocchi the Rock!", "20s"],
   ["Karakara", "Kessoku Band", "Bocchi the Rock!", "20s"],
   ["Sentimental Crisis", "halca", "Kaguya-sama: Love Is War", "10s"],
+
+  // Crunchyroll Anime Awards (2023–2025) & classic cross-check
+  ["Song of the Dead", "KANA-BOON", "Zom 100: Bucket List of the Dead", "20s"],
+  ["Happiness of the Dead", "Shiyui", "Zom 100: Bucket List of the Dead", "20s"],
+  ["Hawatari Nioku Centi", "Maximum the Hormone", "Chainsaw Man", "20s"],
+  ["Koi Kogare", "milet × MAN WITH A MISSION", "Demon Slayer", "20s"],
+  ["Koshaberibiyori", "FantasticYouth", "Komi Can't Communicate", "20s"],
+  ["My Heart Has Surrendered", "Airi Suzuki", "Kaguya-sama: Love Is War", "20s"],
+  ["Anta Nante", "riria.", "Ranma ½", "20s"],
+  ["Kamakura Style", "BotchiBoromaru", "The Elusive Samurai", "20s"],
+  ["R★O★C★K★S", "HOUND DOG", "Naruto", "00s"],
+  ["Red Fraction", "MELL", "Black Lagoon", "00s"],
 ];
 
 const seen = new Set();

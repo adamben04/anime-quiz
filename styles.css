@@ -17,7 +17,7 @@
   --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-display: "Space Grotesk", system-ui, sans-serif;
 
-  --nav-h: 64px;
+  --nav-h: 56px;
   --radius: 18px;
 }
 
@@ -70,7 +70,7 @@ body {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
   padding-top: env(safe-area-inset-top);
-  padding-bottom: calc(var(--nav-h) + 22px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom));
 }
 
 .screen {
@@ -715,7 +715,7 @@ body {
 
 /* ===== SONGS (Clean Library) ===== */
 .library-body {
-  padding: 14px 16px calc(var(--nav-h) + 34px + env(safe-area-inset-bottom));
+  padding: 14px 16px calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -896,33 +896,22 @@ textarea.field { padding: 10px 12px; resize: vertical; }
 .bottom-nav {
   position: fixed;
   left: 50%;
-  bottom: max(10px, calc(env(safe-area-inset-bottom) - 10px));
+  bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px));
   transform: translateX(-50%);
-  width: min(calc(100% - 24px), 508px);
+  width: min(calc(100% - 20px), 508px);
   height: var(--nav-h);
-  padding: 6px;
-  border-radius: 22px;
-  background: rgba(14, 14, 22, 0.92);
+  padding: 4px;
+  border-radius: 20px;
+  background: rgba(14, 14, 22, 0.94);
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   z-index: 100;
   view-transition-name: bottom-nav;
-}
-.bottom-nav::before {
-  content: "";
-  position: fixed;
-  left: -20px;
-  right: -20px;
-  bottom: -40px;
-  height: calc(var(--nav-h) + 56px);
-  background: linear-gradient(to top, var(--bg) 42%, rgba(8, 8, 14, 0.85) 70%, transparent);
-  pointer-events: none;
-  z-index: -1;
 }
 
 .nav-item {

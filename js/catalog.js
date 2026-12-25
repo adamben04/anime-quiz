@@ -593,6 +593,15 @@ const ENTRIES = [
   ["Continued Story", "Hitomi", "Code Geass", "00s"],
   ["On the Frontline", "hitorie", "Mushoku Tensei", "20s"],
   ["It's the Right Time", "Daichi Miura", "Parasyte", "10s"],
+
+  // From user's Top 10 Endings list
+  ["More One Night", "Chito & Yuuri", "Girls' Last Tour", "10s"],
+  ["Roundabout", "Yes", "JoJo's Bizarre Adventure", "10s"],
+  ["Last Train Home", "Pat Metheny Group", "JoJo's Bizarre Adventure", "10s"],
+  ["Walk Like an Egyptian", "The Bangles", "JoJo's Bizarre Adventure", "10s"],
+  ["I Want You", "Savage Garden", "JoJo's Bizarre Adventure", "10s"],
+  ["Houki Boshi", "Younha", "Bleach", "00s"],
+  ["Thank You!!", "HOME MADE Kazoku", "Bleach", "00s"],
 ];
 
 const seen = new Set();

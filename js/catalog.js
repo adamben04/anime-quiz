@@ -421,6 +421,21 @@ const ENTRIES = [
   ["GO GHOST", "King Gnu", "Anime Rock", "20s"],
   ["BELIEVERS", "ASH DA HERO", "Anime Rock", "20s"],
   ["SPIN", "Kroi", "Anime Rock", "20s"],
+
+  // From Spotify playlist 16fERtLnzx4UXnAKJq4ofB (filtered, original artists)
+  ["Utsukushiki Zankokuna Sekai", "Yoko Hikasa", "Attack on Titan", "10s"],
+  ["Attack on Titan", "Hiroyuki Sawano", "Attack on Titan", "10s"],
+  ["Rising Hope", "LiSA", "The Irregular at Magic High School", "10s"],
+  ["Deal with the devil", "Tia", "Kakegurui", "10s"],
+  ["Seven Deadly Sins", "MAN WITH A MISSION", "The Seven Deadly Sins", "10s"],
+  ["Gospel of the Throttle", "Minutes Til Midnight", "Drifters", "10s"],
+  ["white forces", "fripSide", "Schwarzesmarken", "10s"],
+  ["Fuanteina Kamisama", "Suara", "Utawarerumono: The False Faces", "10s"],
+  ["Moshimo no Hanashi", "nano.RIPE", "Bakuman", "10s"],
+  ["Jungle P", "5050", "One Piece", "00s"],
+  ["Kaze wo Sagashite", "Mari Yaguchi & Straw Hat", "One Piece", "10s"],
+  ["Wake up!", "AAA", "One Piece", "10s"],
+  ["LOST HEAVEN", "L'Arc-en-Ciel", "Fullmetal Alchemist", "00s"],
 ];
 
 const seen = new Set();

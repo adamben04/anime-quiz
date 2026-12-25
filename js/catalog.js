@@ -602,6 +602,30 @@ const ENTRIES = [
   ["I Want You", "Savage Garden", "JoJo's Bizarre Adventure", "10s"],
   ["Houki Boshi", "Younha", "Bleach", "00s"],
   ["Thank You!!", "HOME MADE Kazoku", "Bleach", "00s"],
+
+  // Vibe-matched additions (emotional melodies, groove/rock, nostalgic sing-alongs)
+  ["Last Theater", "NoisyCell", "Death Parade", "10s"],
+  ["Kirameki", "wacci", "Your Lie in April", "10s"],
+  ["Nanairo Symphony", "Coalamode", "Your Lie in April", "10s"],
+  ["Ichiban no Takaramono", "Karuta", "Angel Beats!", "10s"],
+  ["Tabi no Tochuu", "Natsumi Kiyoura", "Spice & Wolf", "00s"],
+  ["Avid", "SawanoHiroyuki[nZk]:mizuki", "86 -Eighty Six-", "20s"],
+  ["Lilas", "SawanoHiroyuki[nZk]:Honoka Takahashi", "86 -Eighty Six-", "20s"],
+  ["Memento", "nonoc", "Re:Zero", "20s"],
+  ["Nagareboshi Kirari", "Yuzu", "Hunter x Hunter", "10s"],
+  ["Flashback", "MIYAVI vs. KenKen", "Kokkoku", "10s"],
+  ["Shadow and Truth", "ONE III NOTES", "ACCA: 13", "10s"],
+  ["Yofukashi no Uta", "Creepy Nuts", "Call of the Night", "20s"],
+  ["Kyoukaisen", "amazarashi", "86 -Eighty Six-", "20s"],
+  ["Hoshi ga Oyogu", "Macaroni Empitsu", "Summer Time Rendering", "20s"],
+  ["Refrain Boy", "ALL OFF", "Mob Psycho 100", "10s"],
+  ["Shissou", "Last Alliance", "Ouran High School Host Club", "00s"],
+  ["Bacchikoi!!!", "DEV PARADE", "Naruto Shippuden", "00s"],
+  ["Dakara, Hitori ja Nai", "Little Glee Monster", "My Hero Academia", "10s"],
+  ["Sakura Kiss", "Chieko Kawabe", "Ouran High School Host Club", "00s"],
+  ["Sobakasu", "JUDY AND MARY", "Rurouni Kenshin", "00s"],
+  ["1/3 no Junjou na Kanjou", "SIAM SHADE", "Rurouni Kenshin", "00s"],
+  ["Sakamichi no Melody", "YUKI", "Kids on the Slope", "10s"],
 ];
 
 const seen = new Set();

@@ -1,0 +1,341 @@
+// Quiz screen controller: 4-choice blind listen with REAL shuffle-bag variety,
+// clean single-card answer reveal (no messy stacked overlays), and road-trip simplicity.
+
+import {
+  RoundTimer, QUIZ_TIME_LIMIT_MS,
+  calculatePoints, pickQuizSong, buildChoices,
+} from "./quiz.js";
+import { formatTimer } from "./util.js";
+import { isPreviewExpired, refreshPreviewUrl } from "./api.js";
+
+export function initQuiz(ctx) {
+  const { state, refs } = ctx;
+  const audio = refs.quizAudio;
+  const stats = state.quizStats;
+  if (!Array.isArray(stats.recentSongIds)) stats.recentSongIds = [];
+
+  let phase = "idle"; // idle|loading|playing|paused|revealed|awaiting
+  let currentSong = null;
+  let choices = null;
+  let tickHandle = null;
+  let roundToken = 0;
+  const timer = new RoundTimer();
+
+  function setStatus(text) {
+    refs.quizStatus.textContent = text;
+  }
+
+  function renderHud() {
+    refs.quizScoreHud.textContent = `${stats.score} PTS`;
+    refs.quizStreakHud.textContent = `🔥 ${stats.streak}`;
+    refs.quizRoundHud.textContent = stats.round ? `#${stats.round}` : "";
+  }
+
+  function updateControls() {
+    const playing = phase === "playing" || phase === "loading";
+    refs.btnQuizToggle.textContent = playing ? "❚❚ PAUSE" : "▶ PLAY";
+    const canAnswer = phase === "playing" || phase === "paused";
+    const revealed = phase === "revealed";
+    refs.btnQuizSkip.disabled = !canAnswer && !revealed;
+    refs.btnQuizSkip.textContent = revealed ? "NEXT →" : "SKIP";
+    refs.quizChoices.hidden = revealed || !choices;
+    refs.quizTimerWrap.hidden = revealed;
+    refs.quizChoices.querySelectorAll("button").forEach((b) => { b.disabled = !canAnswer; });
+  }
+
+  function clearTicks() {
+    clearInterval(tickHandle);
+    tickHandle = null;
+  }
+
+  function startTicking() {
+    clearTicks();
+    tickHandle = setInterval(() => {
+      if (phase !== "playing") return;
+      const elapsed = timer.elapsed(performance.now());
+      const remainingMs = Math.max(0, QUIZ_TIME_LIMIT_MS - elapsed);
+      refs.quizTimerDigits.textContent = formatTimer(remainingMs);
+      const remaining = remainingMs / QUIZ_TIME_LIMIT_MS;
+      refs.quizTimerBar.style.width = `${remaining * 100}%`;
+      refs.quizTimerBar.classList.toggle("danger", remainingMs < 5000);
+      if (elapsed >= QUIZ_TIME_LIMIT_MS) { finishStats(false, 0); reveal("timeout", 0); }
+    }, 100);
+  }
+
+  function showTimerReset() {
+    timer.reset();
+    refs.quizTimerDigits.textContent = formatTimer(QUIZ_TIME_LIMIT_MS);
+    refs.quizTimerBar.style.width = "100%";
+    refs.quizTimerBar.classList.remove("danger");
+  }
+
+  function resetRoundChrome() {
+    refs.revealCard.hidden = true;
+    refs.revealCard.classList.remove("is-correct", "is-wrong");
+    refs.quizChoices.innerHTML = "";
+    choices = null;
+  }
+
+  function renderChoices() {
+    refs.quizChoices.innerHTML = "";
+    if (!choices) return;
+    choices.options.forEach((opt, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice-btn";
+      b.dataset.index = String(i);
+
+      const textWrap = document.createElement("span");
+      textWrap.className = "choice-text";
+
+      const label = document.createElement("span");
+      label.className = "choice-label";
+      label.textContent = opt.title;
+      textWrap.appendChild(label);
+
+      if (opt.anime) {
+        const anime = document.createElement("span");
+        anime.className = "choice-anime";
+        anime.textContent = opt.anime;
+        textWrap.appendChild(anime);
+      }
+
+      b.appendChild(textWrap);
+      b.addEventListener("click", () => answerChoice(i));
+      refs.quizChoices.appendChild(b);
+    });
+  }
+
+  async function ensurePlayable(token) {
+    let pool = ctx.playable();
+    if (pool.length === 0) {
+      setStatus("Finding clips…");
+      await ctx.autoResolve({ silent: true });
+      if (token !== roundToken) return null;
+      pool = ctx.playable();
+    }
+    if (pool.length === 0) {
+      phase = "idle";
+      setStatus("No clips ready — tap SONGS");
+      updateControls();
+      return null;
+    }
+    return pool;
+  }
+
+  async function startRound() {
+    const token = ++roundToken;
+    clearTicks();
+    audio.pause();
+    resetRoundChrome();
+    showTimerReset();
+    phase = "loading";
+    updateControls();
+
+    const pool = await ensurePlayable(token);
+    if (!pool || token !== roundToken) return;
+
+    const maxRecent = Math.min(40, Math.max(2, Math.floor(pool.length * 0.65)));
+    if (stats.recentSongIds.length > maxRecent) {
+      stats.recentSongIds = stats.recentSongIds.slice(-maxRecent);
+    }
+
+    const song = pickQuizSong(pool, stats.lastSongId, Math.random, stats.recentSongIds);
+    if (!song) return;
+    currentSong = song;
+    stats.lastSongId = song.id;
+    stats.recentSongIds.push(song.id);
+    if (stats.recentSongIds.length > maxRecent) stats.recentSongIds.shift();
+    stats.round += 1;
+    song.quizSeen = (song.quizSeen || 0) + 1;
+    choices = buildChoices(song, pool);
+    ctx.save();
+
+    renderHud();
+    renderChoices();
+    setStatus("Listening…");
+    updateControls();
+
+    if (isPreviewExpired(song.previewUrl)) {
+      setStatus("Loading clip…");
+      await refreshPreviewUrl(song);
+      if (token !== roundToken) return;
+      ctx.save();
+    }
+
+    audio.src = song.previewUrl;
+    audio.currentTime = 0;
+    audio.play().catch(() => {
+      if (token !== roundToken) return;
+      phase = "awaiting";
+      setStatus("Tap PLAY");
+      updateControls();
+    });
+  }
+
+  function onPlaying() {
+    if (phase !== "loading" && phase !== "paused" && phase !== "awaiting") return;
+    phase = "playing";
+    timer.start(performance.now());
+    setStatus("Name it");
+    startTicking();
+    updateControls();
+  }
+
+  function onPause() {
+    if (phase === "playing" || phase === "loading") {
+      timer.pause(performance.now());
+      phase = "paused";
+      setStatus("Paused");
+      clearTicks();
+      updateControls();
+    }
+  }
+
+  function togglePlay() {
+    if (phase === "revealed") {
+      startRound();
+      return;
+    }
+    if (phase === "idle" || phase === "awaiting") {
+      if (currentSong && (phase === "awaiting" || audio.src)) {
+        phase = "loading";
+        audio.play().catch(() => {
+          phase = "awaiting";
+          setStatus("Tap PLAY");
+          updateControls();
+        });
+        updateControls();
+        return;
+      }
+      startRound();
+      return;
+    }
+    if (phase === "playing" || phase === "loading") {
+      audio.pause();
+      return;
+    }
+    if (phase === "paused") {
+      phase = "loading";
+      audio.play().catch(() => {
+        phase = "paused";
+        setStatus("Tap PLAY");
+        updateControls();
+      });
+      updateControls();
+    }
+  }
+
+  function finishStats(correct, points) {
+    stats.total += 1;
+    if (correct) {
+      stats.correct += 1;
+      stats.streak += 1;
+      stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
+      stats.score += points;
+      if (currentSong) currentSong.quizCorrect = (currentSong.quizCorrect || 0) + 1;
+    } else {
+      stats.streak = 0;
+    }
+    renderHud();
+    ctx.save();
+  }
+
+  function answerChoice(index) {
+    if (!currentSong || !choices || (phase !== "playing" && phase !== "paused")) return;
+    const elapsed = timer.elapsed(performance.now());
+    const picked = choices.options[index];
+    const correct = picked && picked.id === currentSong.id;
+    const points = correct ? calculatePoints(elapsed, stats.streak) : 0;
+    finishStats(correct, points);
+    reveal(correct ? "correct" : "wrong", points);
+  }
+
+  function skipOrNext() {
+    if (phase === "revealed") {
+      startRound();
+      return;
+    }
+    if (!currentSong || (phase !== "playing" && phase !== "paused")) return;
+    finishStats(false, 0);
+    reveal("skip", 0);
+  }
+
+  function reveal(kind, points) {
+    if (!currentSong || phase === "revealed") return;
+    phase = "revealed";
+    roundToken += 1;
+    clearTicks();
+    timer.pause(performance.now());
+    audio.pause();
+
+    const song = currentSong;
+    const isCorrect = kind === "correct";
+    const headline = isCorrect ? `CORRECT · +${points}`
+      : kind === "wrong" ? "MISSED"
+      : kind === "skip" ? "SKIPPED" : "TIME'S UP";
+
+    refs.revealCard.classList.toggle("is-correct", isCorrect);
+    refs.revealCard.classList.toggle("is-wrong", !isCorrect);
+    refs.revealHeadline.textContent = headline;
+    refs.revealTitle.textContent = song.title;
+    refs.revealMeta.textContent =
+      `${song.anime ? `${song.anime} · ` : ""}${song.artist}`;
+    refs.revealPoints.textContent = isCorrect
+      ? `Streak ${stats.streak} · Best ${stats.bestStreak}`
+      : `Score ${stats.score}`;
+
+    if (song.artworkUrl) {
+      refs.revealArt.src = song.artworkUrl;
+      refs.revealArt.hidden = false;
+    } else {
+      refs.revealArt.hidden = true;
+      refs.revealArt.removeAttribute("src");
+    }
+    refs.revealCard.hidden = false;
+    ctx.save();
+    updateControls();
+  }
+
+  function stop() {
+    roundToken += 1;
+    clearTicks();
+    timer.pause(performance.now());
+    audio.pause();
+    if (phase === "playing" || phase === "paused" || phase === "loading") {
+      phase = "idle";
+    }
+    updateControls();
+  }
+
+  function pauseForVisibility() {
+    if (phase === "playing") audio.pause();
+  }
+
+  audio.addEventListener("playing", onPlaying);
+  audio.addEventListener("pause", onPause);
+  audio.addEventListener("ended", () => {
+    if (phase === "playing" || phase === "paused") { finishStats(false, 0); reveal("timeout", 0); }
+  });
+  audio.addEventListener("error", () => {
+    if (phase === "loading" || phase === "playing") {
+      phase = "idle";
+      setStatus("Clip failed — tap PLAY");
+      updateControls();
+    }
+  });
+
+  refs.btnQuizToggle.addEventListener("click", togglePlay);
+  refs.btnQuizSkip.addEventListener("click", skipOrNext);
+
+  renderHud();
+  updateControls();
+  showTimerReset();
+
+  return {
+    renderHud, startRound, stop, togglePlay, skip: skipOrNext,
+    answerChoice, pauseForVisibility,
+    get phase() { return phase; },
+    get currentSong() { return currentSong; },
+  };
+}

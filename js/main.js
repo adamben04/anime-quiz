@@ -1,0 +1,224 @@
+// Entry point: state, refs, screen switching, safe persistence, bootstrap.
+
+import { loadState, saveState, flushSave, songById } from "./store.js";
+import { createSong, STARTER_SONGS, DEFAULT_PLAYLIST_URL } from "./songs.js";
+import { isSafeMediaUrl } from "./api.js";
+import { initBracket } from "./bracket-ui.js";
+import { initQuiz } from "./quiz-ui.js";
+import { initAux } from "./aux-ui.js";
+import { initLibrary } from "./library-ui.js";
+import { createFlash, createToast } from "./ui.js";
+
+const state = loadState();
+
+function $(id) { return document.getElementById(id); }
+
+const refs = {
+  // screens / nav
+  screens: [...document.querySelectorAll(".screen")],
+  navItems: [...document.querySelectorAll(".nav-item")],
+  // shared
+  previewAudio: $("preview-audio"),
+  quizAudio: $("quiz-audio"),
+  splashOverlay: $("action-splash"),
+  splashTitle: $("splash-title"),
+  splashSub: $("splash-sub"),
+  toastEl: $("toast"),
+  announceEl: $("sr-announce"),
+  // bracket
+  bracketRoundHud: $("bracket-round-hud"),
+  bracketMatchHud: $("bracket-match-hud"),
+  bracketRoundBar: $("bracket-round-bar"),
+  bracketSizeChips: [...document.querySelectorAll("[data-size]")],
+  bracketGate: $("bracket-gate"),
+  bracketActions: $("bracket-actions"),
+  leftPanel: $("left-panel"),
+  rightPanel: $("right-panel"),
+  leftVote: $("left-vote"),
+  rightVote: $("right-vote"),
+  leftArt: $("left-art"),
+  rightArt: $("right-art"),
+  leftWins: $("left-wins"),
+  rightWins: $("right-wins"),
+  leftPreviewToggle: $("left-preview-toggle"),
+  rightPreviewToggle: $("right-preview-toggle"),
+  undoBtn: $("btn-undo-vote"),
+  restartBtn: $("btn-restart-bracket"),
+  championCard: $("champion-card"),
+  championTitle: $("champion-title"),
+  championMeta: $("champion-meta"),
+  championArt: $("champion-art"),
+  championPlayBtn: $("champion-play"),
+  championAgainBtn: $("champion-again"),
+  // quiz
+  quizScoreHud: $("quiz-score-hud"),
+  quizStreakHud: $("quiz-streak-hud"),
+  quizRoundHud: $("quiz-round-hud"),
+  quizTimerWrap: $("quiz-timer-wrap"),
+  quizTimerDigits: $("live-quiz-digits"),
+  quizTimerBar: $("quiz-timer-bar"),
+  quizStatus: $("quiz-status"),
+  btnQuizToggle: $("btn-quiz-toggle"),
+  btnQuizSkip: $("btn-quiz-skip"),
+  quizChoices: $("quiz-choices"),
+  revealCard: $("quiz-reveal"),
+  revealHeadline: $("reveal-headline"),
+  revealTitle: $("reveal-title"),
+  revealMeta: $("reveal-meta"),
+  revealPoints: $("reveal-points"),
+  revealArt: $("reveal-art"),
+  // aux party
+  auxWave: $("aux-wave"),
+  auxMystery: $("aux-mystery"),
+  auxMysteryTitle: $("aux-mystery-title"),
+  auxMysterySub: $("aux-mystery-sub"),
+  auxAnswer: $("aux-answer"),
+  auxAnswerArt: $("aux-answer-art"),
+  auxAnswerTitle: $("aux-answer-title"),
+  auxAnswerMeta: $("aux-answer-meta"),
+  auxPlayBtn: $("aux-play-btn"),
+  auxRevealBtn: $("aux-reveal-btn"),
+  auxNextBtn: $("aux-next-btn"),
+  auxPlayers: $("aux-players"),
+  auxAddPlayer: $("aux-add-player"),
+  auxRemovePlayer: $("aux-remove-player"),
+  auxResetScores: $("aux-reset-scores"),
+  // library / songs
+  appleUrl: $("apple-url"),
+  workerUrl: $("worker-url"),
+  btnImportApple: $("btn-import-apple"),
+  importText: $("import-text"),
+  btnAppend: $("btn-append"),
+  btnResolve: $("btn-resolve"),
+  resolveProgress: $("resolve-progress"),
+  resolveBar: $("resolve-bar"),
+  resolveLabel: $("resolve-label"),
+  libraryStatus: $("library-status"),
+  libCount: $("lib-count"),
+  playableCount: $("playable-count"),
+  songCount: $("song-count"),
+  songList: $("song-list"),
+  listSummary: $("list-summary"),
+  showMoreBtn: $("btn-show-more"),
+  libSearch: $("lib-search"),
+  libSort: $("lib-sort"),
+  filterChips: [...document.querySelectorAll("[data-filter]")],
+  fileInput: $("file-input"),
+  dropZone: $("library-dropzone"),
+  starterWrap: $("starter-wrap"),
+  btnStarter: $("btn-starter"),
+  btnExportJson: $("btn-export-json"),
+  btnExportCsv: $("btn-export-csv"),
+  btnClear: $("btn-clear-library"),
+  // catalog
+  catalogSearch: $("catalog-search"),
+  catalogEra: $("catalog-era"),
+  catalogList: $("catalog-list"),
+  catalogSummary: $("catalog-summary"),
+  btnAddCatalogVisible: $("btn-add-catalog-visible"),
+};
+
+const flash = createFlash(refs.splashOverlay, refs.splashTitle, refs.splashSub);
+const toast = createToast(refs.toastEl);
+
+let bracketCtrl = null;
+let quizCtrl = null;
+let auxCtrl = null;
+let libraryCtrl = null;
+
+const ctx = {
+  state,
+  refs,
+  save: (opts) => saveState(state, opts),
+  byId: (id) => songById(state, id),
+  playable: () => state.songs.filter((s) => isSafeMediaUrl(s.previewUrl)),
+  flash,
+  toast,
+  announce: (text) => { if (refs.announceEl) refs.announceEl.textContent = text; },
+  isActiveScreen: (id) => state.activeScreen === id,
+  libraryRender: () => libraryCtrl?.render({ force: true }),
+  bracketRender: () => bracketCtrl?.render(),
+  stopBracketPreview: () => bracketCtrl?.stopPreview(),
+  quizStop: () => quizCtrl?.stop(),
+  quizRenderHud: () => quizCtrl?.renderHud(),
+  autoResolve: (opts) => libraryCtrl?.resolveAll(opts),
+  onSongsChanged: ({ hardReset = false } = {}) => {
+    if (hardReset) state.bracket = null;
+    bracketCtrl?.syncBracket();
+    bracketCtrl?.render();
+    if (quizCtrl?.currentSong &&
+        !state.songs.some((s) => s.id === quizCtrl.currentSong.id)) {
+      quizCtrl.stop();
+    }
+  },
+};
+
+function switchContext(screenId) {
+  state.activeScreen = screenId;
+  refs.screens.forEach((s) => s.classList.toggle("active", s.id === screenId));
+  refs.navItems.forEach((btn) => {
+    const active = btn.dataset.screen === screenId;
+    btn.classList.toggle("active-tab", active);
+    if (active) btn.setAttribute("aria-current", "page");
+    else btn.removeAttribute("aria-current");
+  });
+  if (screenId !== "arena-quiz") quizCtrl?.stop();
+  if (screenId !== "arena-aux") auxCtrl?.stop();
+  if (screenId !== "arena-bracket") bracketCtrl?.stopPreview();
+  const deck = document.querySelector(".screen-deck");
+  if (deck) deck.scrollTop = 0;
+  if (screenId === "arena-quiz" && quizCtrl?.phase === "idle") {
+    quizCtrl.startRound();
+  }
+}
+
+function bindGlobalEvents() {
+  refs.navItems.forEach((btn) => {
+    btn.addEventListener("click", () => switchContext(btn.dataset.screen));
+  });
+
+  // Always flush pending saves immediately when iPhone backgrounds/closes the app.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      flushSave();
+      quizCtrl?.pauseForVisibility();
+      auxCtrl?.stop();
+    }
+  });
+  window.addEventListener("pagehide", () => flushSave());
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js").catch(() => { /* offline-only */ });
+    });
+  }
+}
+
+function bootstrap() {
+  if (refs.appleUrl) refs.appleUrl.value = DEFAULT_PLAYLIST_URL;
+  if (refs.workerUrl) refs.workerUrl.value = state.settings.workerUrl || "";
+
+  bracketCtrl = initBracket(ctx);
+  quizCtrl = initQuiz(ctx);
+  auxCtrl = initAux(ctx);
+  libraryCtrl = initLibrary(ctx);
+  bindGlobalEvents();
+
+  if (state.songs.length === 0) {
+    state.songs = STARTER_SONGS.map((s) => createSong(s));
+    saveState(state);
+    bracketCtrl.syncBracket();
+    bracketCtrl.render();
+    libraryCtrl.render({ force: true });
+    libraryCtrl.resolveAll({ silent: true });
+  } else if (state.songs.some((s) => !isSafeMediaUrl(s.previewUrl))) {
+    libraryCtrl.resolveAll({ silent: true });
+  }
+
+  bracketCtrl.render();
+  quizCtrl.renderHud();
+  libraryCtrl.render({ force: true });
+}
+
+state.activeScreen = "arena-bracket";
+bootstrap();

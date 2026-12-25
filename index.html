@@ -2,542 +2,296 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Anime Music Arena - Endless Shonen Engine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#08080e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Anime Aux</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:ital,wght@0,700;0,900;1,900&display=swap" rel="stylesheet">
-
-<style>
-  :root {
-    --ink-black: #09090c;
-    --paper-white: #f8fafc;
-    --impact-magenta: #f43f5e;
-    --lightning-yellow: #fde047;
-    --neon-cyan: #00f0ff;
-
-    --font-action: "Bebas Neue", sans-serif;
-    --font-reading: "Montserrat", sans-serif;
-
-    --stroke-thick: 4px solid var(--ink-black);
-    --shadow-block: 6px 6px 0 var(--ink-black);
-    --shadow-block-hover: 2px 2px 0 var(--ink-black);
-  }
-
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-
-  body {
-    background-color: #12121a;
-    color: var(--paper-white);
-    font-family: var(--font-reading);
-    min-height: 100vh;
-    padding: 12px;
-  }
-
-  .main-viewport {
-    width: min(100%, 1200px);
-    min-height: calc(100vh - 24px);
-    margin: 0 auto;
-    background-color: var(--ink-black);
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    border: var(--stroke-thick);
-    border-color: var(--paper-white);
-    border-radius: 14px;
-    box-shadow: 12px 12px 0 rgba(0, 0, 0, 1);
-  }
-
-  .main-viewport::before {
-    content: "";
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background-image: radial-gradient(rgba(248, 250, 252, 0.12) 2px, transparent 2px);
-    background-size: 14px 14px;
-    transform: rotate(-12deg);
-    z-index: 0;
-    pointer-events: none;
-  }
-
-  .screen-deck {
-    z-index: 1;
-    flex: 1;
-    overflow-y: auto;
-    position: relative;
-    padding-bottom: 92px;
-  }
-
-  .screen {
-    display: none;
-    flex-direction: column;
-    min-height: 100%;
-    padding: 20px;
-  }
-
-  .screen.active {
-    display: flex;
-  }
-
-  .header-bar {
-    background: var(--paper-white);
-    color: var(--ink-black);
-    padding: 20px 16px 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: var(--stroke-thick);
-    transform: skewY(-2.5deg);
-    transform-origin: top left;
-    margin-top: -8px;
-    z-index: 2;
-  }
-
-  .header-title {
-    font-family: var(--font-action);
-    font-size: clamp(28px, 3vw, 40px);
-    line-height: 0.9;
-    letter-spacing: 1px;
-    transform: skewX(-8deg);
-  }
-
-  .bracket-gate {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    gap: 16px;
-    justify-content: center;
-    position: relative;
-    padding: 20px;
-  }
-
-  .manga-panel {
-    flex: 1;
-    min-height: 160px;
-    background: var(--paper-white);
-    border: var(--stroke-thick);
-    box-shadow: 8px 8px 0 var(--impact-magenta);
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 20px;
-    transition: transform 0.08s;
-  }
-
-  .panel-controls {
-    margin-top: 14px;
-    display: flex;
-    gap: 8px;
-  }
-
-  .panel-control-btn {
-    border: var(--stroke-thick);
-    background: var(--neon-cyan);
-    color: var(--ink-black);
-    font-family: var(--font-action);
-    font-size: 20px;
-    letter-spacing: 0.5px;
-    padding: 6px 12px;
-    cursor: pointer;
-    box-shadow: var(--shadow-block);
-  }
-
-  .panel-control-btn:active {
-    transform: translate(2px, 2px);
-    box-shadow: var(--shadow-block-hover);
-  }
-
-  .manga-panel:active {
-    transform: translate(4px, 4px);
-    box-shadow: 0 0 0 transparent;
-  }
-
-  .manga-panel.is-disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-
-  .panel-song {
-    font-family: var(--font-action);
-    font-size: clamp(34px, 4.8vw, 54px);
-    color: var(--ink-black);
-    line-height: 0.9;
-    text-align: center;
-    max-width: 100%;
-    word-break: break-word;
-  }
-
-  .panel-anime {
-    font-size: 11px;
-    font-weight: 900;
-    color: var(--impact-magenta);
-    text-transform: uppercase;
-    margin-top: 8px;
-    letter-spacing: 1px;
-    text-align: center;
-  }
-
-  .vs-burst {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) rotate(-8deg);
-    background: var(--lightning-yellow);
-    color: var(--ink-black);
-    font-family: var(--font-action);
-    font-size: 42px;
-    padding: 6px 16px;
-    border: var(--stroke-thick);
-    box-shadow: 5px 5px 0 var(--ink-black);
-    z-index: 5;
-    clip-path: polygon(0% 15%, 15% 15%, 15% 0%, 85% 0%, 85% 15%, 100% 15%, 100% 85%, 85% 85%, 85% 100%, 15% 100%, 15% 85%, 0% 85%);
-  }
-
-  .timer-box {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 12px 0;
-  }
-
-  .timer-graphic {
-    width: 220px;
-    height: 220px;
-    background: var(--ink-black);
-    border: 4px dashed var(--neon-cyan);
-    border-radius: 50%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    box-shadow: 0 0 0 8px var(--ink-black), 0 0 0 12px var(--paper-white);
-  }
-
-  .timer-digits {
-    font-family: var(--font-action);
-    font-size: 64px;
-    color: var(--paper-white);
-    line-height: 1;
-  }
-
-  .quiz-status {
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    text-align: center;
-    color: var(--neon-cyan);
-    margin-top: 12px;
-    min-height: 16px;
-  }
-
-  .button-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin-bottom: 20px;
-  }
-
-  .quiz-player-row {
-    display: flex;
-    gap: 10px;
-  }
-
-  .btn-manga {
-    background: var(--lightning-yellow);
-    color: var(--ink-black);
-    font-family: var(--font-action);
-    font-size: 32px;
-    line-height: 1;
-    padding: 14px;
-    border: var(--stroke-thick);
-    box-shadow: var(--shadow-block);
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: all 0.05s;
-    transform: skewX(-8deg);
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-  }
-
-  .btn-manga:active {
-    transform: skewX(-8deg) translate(3px, 3px);
-    box-shadow: var(--shadow-block-hover);
-  }
-
-  .btn-magenta {
-    background: var(--impact-magenta);
-    color: var(--paper-white);
-  }
-
-  .btn-cyan {
-    background: var(--neon-cyan);
-    color: var(--ink-black);
-  }
-
-  .library-input {
-    background: #1a1a24;
-    border: var(--stroke-thick);
-    color: var(--paper-white);
-    font-family: var(--font-reading);
-    padding: 10px;
-    border-radius: 0;
-    width: 100%;
-    margin-bottom: 10px;
-    font-size: 14px;
-  }
-
-  .library-list {
-    background: rgba(248, 250, 252, 0.08);
-    border: var(--stroke-thick);
-    padding: 10px;
-    max-height: 280px;
-    overflow-y: auto;
-    font-size: 12px;
-    color: var(--paper-white);
-    font-family: var(--font-reading);
-  }
-
-  .library-list-item {
-    padding: 6px 8px;
-    border-bottom: 1px solid rgba(248, 250, 252, 0.2);
-  }
-
-  .library-label {
-    font-family: var(--font-action);
-    font-size: 14px;
-    color: var(--lightning-yellow);
-    text-transform: uppercase;
-    margin-bottom: 4px;
-  }
-
-  .library-status {
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--neon-cyan);
-    min-height: 16px;
-    margin-bottom: 4px;
-  }
-
-  .splash-overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(9, 9, 12, 0.9);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    z-index: 50;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.15s ease-in-out;
-  }
-
-  .splash-overlay.trigger-flash {
-    opacity: 1;
-  }
-
-  .splash-text {
-    font-family: var(--font-action);
-    font-size: clamp(52px, 8vw, 96px);
-    color: var(--lightning-yellow);
-    text-shadow: 4px 4px 0 var(--ink-black);
-    transform: scale(0.5) rotate(-10deg);
-    transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    text-align: center;
-  }
-
-  .splash-overlay.trigger-flash .splash-text {
-    transform: scale(1) rotate(-5deg);
-  }
-
-  .manga-nav-strip {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 76px;
-    background: var(--paper-white);
-    border-top: var(--stroke-thick);
-    display: flex;
-    z-index: 100;
-    transform: skewY(1.5deg);
-    transform-origin: bottom right;
-  }
-
-  .nav-item {
-    flex: 1;
-    background: transparent;
-    border: none;
-    font-family: var(--font-action);
-    font-size: clamp(20px, 2.8vw, 28px);
-    font-weight: 900;
-    color: var(--ink-black);
-    cursor: pointer;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    transform: skewY(-1.5deg);
-  }
-
-  .nav-item:not(:last-child) {
-    border-right: var(--stroke-thick);
-  }
-
-  .nav-item.active-tab {
-    background: var(--impact-magenta);
-    color: var(--paper-white);
-  }
-
-  @media (min-width: 900px) {
-    .screen {
-      padding: 0;
-    }
-
-    .bracket-gate {
-      flex-direction: row;
-      align-items: stretch;
-      gap: 18px;
-      padding: 22px;
-    }
-
-    .manga-panel {
-      min-height: 320px;
-    }
-
-    .vs-burst {
-      top: 50%;
-      left: 50%;
-    }
-  }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css?v=20">
 </head>
 <body>
 
 <div class="main-viewport">
-  <div id="action-splash" class="splash-overlay">
-    <div id="splash-title" class="splash-text">READY?</div>
-    <div id="splash-sub" style="font-size:14px; font-weight:900; margin-top:12px; letter-spacing:2px;">LOADING NEXT</div>
+  <div id="action-splash" class="splash-overlay" aria-hidden="true">
+    <div id="splash-title" class="splash-text"></div>
+    <div id="splash-sub" class="splash-sub"></div>
   </div>
+  <div id="sr-announce" class="sr-only" role="status" aria-live="polite"></div>
 
-  <div class="screen-deck">
-    <div id="arena-bracket" class="screen active">
-      <div class="header-bar">
-        <div class="header-title" id="bracket-round-hud">ROUND OF 0</div>
-        <div style="font-family: var(--font-action); font-weight: 900; font-size: 16px;" id="bracket-match-hud">PAIR 0/0</div>
+  <main class="screen-deck">
+    <!-- ========== BRACKET ========== -->
+    <section id="arena-bracket" class="screen active" aria-labelledby="bracket-round-hud">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <h1 class="top-title" id="bracket-round-hud">ROUND OF 16</h1>
+          <span class="top-pill" id="bracket-match-hud">1 / 8</span>
+        </div>
+        <div class="top-bar-right" id="bracket-actions">
+          <button type="button" class="icon-pill" id="btn-undo-vote" aria-label="Undo last vote" title="Undo">↩</button>
+          <button type="button" class="icon-pill" id="btn-restart-bracket" aria-label="New bracket">New</button>
+        </div>
+      </header>
+
+      <div class="bracket-progress">
+        <div class="bracket-progress-fill" id="bracket-round-bar"></div>
       </div>
 
-      <div class="bracket-gate">
-        <div class="manga-panel" id="left-panel" role="button" tabindex="0">
-          <div class="panel-song" id="song-alpha-txt">ADD SONGS</div>
-          <div class="panel-anime" id="anime-alpha-txt">Library tab</div>
-          <div class="panel-controls">
-            <button class="panel-control-btn" id="left-preview-toggle" type="button">PLAY</button>
+      <div class="size-strip" role="group" aria-label="Bracket size">
+        <button type="button" class="size-chip" data-size="32" aria-pressed="true">32</button>
+        <button type="button" class="size-chip" data-size="64" aria-pressed="false">64</button>
+        <button type="button" class="size-chip" data-size="128" aria-pressed="false">128</button>
+        <button type="button" class="size-chip" data-size="256" aria-pressed="false">256</button>
+      </div>
+
+      <div class="bracket-gate" id="bracket-gate">
+        <article class="song-card card-a" id="left-panel">
+          <img class="card-art" id="left-art" alt="" hidden>
+          <div class="card-scrim" aria-hidden="true"></div>
+          <button type="button" class="vote-area" id="left-vote">
+            <span class="panel-song">Loading…</span>
+            <span class="panel-anime"></span>
+            <span class="panel-wins" id="left-wins"></span>
+          </button>
+          <button type="button" class="card-play-btn" id="left-preview-toggle" aria-pressed="false">▶ PLAY</button>
+        </article>
+
+        <div class="vs-divider" aria-hidden="true">
+          <span class="vs-line"></span>
+          <span class="vs-pill">VS</span>
+          <span class="vs-line"></span>
+        </div>
+
+        <article class="song-card card-b" id="right-panel">
+          <img class="card-art" id="right-art" alt="" hidden>
+          <div class="card-scrim" aria-hidden="true"></div>
+          <button type="button" class="vote-area" id="right-vote">
+            <span class="panel-song">Loading…</span>
+            <span class="panel-anime"></span>
+            <span class="panel-wins" id="right-wins"></span>
+          </button>
+          <button type="button" class="card-play-btn" id="right-preview-toggle" aria-pressed="false">▶ PLAY</button>
+        </article>
+      </div>
+
+      <div class="champion-card" id="champion-card" hidden>
+        <img class="champion-art" id="champion-art" alt="" hidden>
+        <p class="champion-kicker">WINNER</p>
+        <h2 class="champion-title" id="champion-title">—</h2>
+        <p class="champion-meta" id="champion-meta"></p>
+        <div class="champion-actions">
+          <button type="button" class="action-btn secondary" id="champion-play">▶ PLAY</button>
+          <button type="button" class="action-btn primary" id="champion-again">NEW BRACKET</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== QUIZ ========== -->
+    <section id="arena-quiz" class="screen" aria-labelledby="quiz-score-hud">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <span class="top-title" id="quiz-score-hud">0 PTS</span>
+          <span class="top-pill accent" id="quiz-streak-hud">🔥 0</span>
+        </div>
+        <span class="top-pill" id="quiz-round-hud"></span>
+      </header>
+
+      <div class="quiz-body">
+        <div class="timer-stage" id="quiz-timer-wrap">
+          <div class="timer-ring">
+            <div class="timer-digits" id="live-quiz-digits">20.00</div>
+            <div class="timer-track" aria-hidden="true">
+              <div class="timer-bar" id="quiz-timer-bar"></div>
+            </div>
+            <div class="quiz-status" id="quiz-status" role="status" aria-live="polite">Tap PLAY</div>
           </div>
         </div>
 
-        <div class="vs-burst">VS</div>
+        <div class="reveal-card" id="quiz-reveal" hidden>
+          <p class="reveal-headline" id="reveal-headline">CORRECT</p>
+          <img class="reveal-art" id="reveal-art" alt="" hidden>
+          <p class="reveal-title" id="reveal-title">—</p>
+          <p class="reveal-meta" id="reveal-meta"></p>
+          <p class="reveal-points" id="reveal-points"></p>
+        </div>
 
-        <div class="manga-panel" id="right-panel" role="button" tabindex="0" style="box-shadow: 8px 8px 0 var(--lightning-yellow);">
-          <div class="panel-song" id="song-beta-txt">TO START</div>
-          <div class="panel-anime" id="anime-beta-txt">Then vote 1v1</div>
-          <div class="panel-controls">
-            <button class="panel-control-btn" id="right-preview-toggle" type="button">PLAY</button>
+        <div class="quiz-choices" id="quiz-choices" role="group" aria-label="Answer choices"></div>
+
+        <div class="quiz-footer">
+          <button type="button" class="action-btn secondary" id="btn-quiz-toggle">▶ PLAY</button>
+          <button type="button" class="action-btn primary" id="btn-quiz-skip">SKIP</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== AUX PARTY ========== -->
+    <section id="arena-aux" class="screen" aria-labelledby="aux-heading">
+      <header class="top-bar">
+        <h1 class="top-title" id="aux-heading">AUX PARTY</h1>
+        <button type="button" class="icon-pill" id="aux-reset-scores">Reset</button>
+      </header>
+
+      <div class="aux-body">
+        <div class="aux-stage">
+          <div class="aux-mystery" id="aux-mystery">
+            <div class="aux-wave" id="aux-wave" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <p class="aux-title" id="aux-mystery-title">AUX PARTY</p>
+            <p class="aux-sub" id="aux-mystery-sub">Tap PLAY to drop a random track</p>
+          </div>
+
+          <div class="aux-answer" id="aux-answer" hidden>
+            <img class="aux-art" id="aux-answer-art" alt="" hidden>
+            <p class="aux-answer-title" id="aux-answer-title">—</p>
+            <p class="aux-answer-meta" id="aux-answer-meta"></p>
           </div>
         </div>
-      </div>
-    </div>
 
-    <div id="arena-quiz" class="screen">
-      <div class="header-bar">
-        <div class="header-title" style="color: var(--impact-magenta);">SUDDEN ATTACK</div>
-        <div style="font-family: var(--font-action); font-weight: 900; font-size: 16px; color: var(--impact-magenta);" id="quiz-streak-hud">STREAK: 00</div>
-      </div>
+        <div class="aux-controls">
+          <button type="button" class="action-btn secondary" id="aux-play-btn">▶ PLAY</button>
+          <button type="button" class="action-btn primary" id="aux-reveal-btn" hidden>REVEAL</button>
+          <button type="button" class="action-btn primary" id="aux-next-btn" hidden>NEXT →</button>
+        </div>
 
-      <div style="display: flex; flex-direction: column; flex: 1; padding: 20px;">
-        <div class="timer-box">
-          <div class="timer-graphic">
-            <div style="font-size: 11px; font-weight: 900; letter-spacing: 1px; margin-bottom: 4px; color: var(--neon-cyan);">ELAPSED</div>
-            <div class="timer-digits" id="live-quiz-digits">00.00</div>
-            <div class="quiz-status" id="quiz-status">Tap I KNOW IT! to start audio</div>
+        <div class="aux-board">
+          <div class="aux-board-head">
+            <span class="section-label">SCOREBOARD</span>
+            <div class="aux-board-btns">
+              <button type="button" class="icon-pill" id="aux-remove-player" aria-label="Remove player">−</button>
+              <button type="button" class="icon-pill" id="aux-add-player" aria-label="Add player">+</button>
+            </div>
           </div>
+          <div class="aux-players" id="aux-players"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SONGS (clean library) ========== -->
+    <section id="arena-library" class="screen" aria-labelledby="lib-count">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <h1 class="top-title" id="lib-count">0 SONGS</h1>
+          <span class="top-pill accent" id="playable-count">0 ready</span>
+        </div>
+        <button type="button" class="icon-pill" id="btn-resolve">Sync</button>
+      </header>
+
+      <div class="library-body" id="library-dropzone">
+        <div class="resolve-progress" id="resolve-progress" hidden>
+          <div class="resolve-track"><div class="resolve-bar" id="resolve-bar"></div></div>
+          <span id="resolve-label" role="status" aria-live="polite"></span>
         </div>
 
-        <div class="button-stack">
-          <div class="quiz-player-row">
-            <button class="btn-manga btn-cyan" id="btn-quiz-toggle" type="button" style="font-size: 24px;">PLAY</button>
+        <div class="starter-wrap" id="starter-wrap" hidden>
+          <p class="muted-text">Load 30 classic anime OPs to get started instantly.</p>
+          <button type="button" class="action-btn primary" id="btn-starter">LOAD STARTER PACK</button>
+        </div>
+
+        <!-- Discover / Add popular songs -->
+        <div class="card-section">
+          <div class="section-row">
+            <span class="section-label">DISCOVER PACKS</span>
+            <button type="button" class="icon-pill" id="btn-add-catalog-visible">Add all</button>
           </div>
-          <button class="btn-manga btn-magenta" id="btn-quiz-know" type="button">I KNOW IT!</button>
-          <button class="btn-manga btn-cyan" id="btn-quiz-skip" type="button">SKIP WAVE</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="arena-library" class="screen">
-      <div class="header-bar">
-        <div class="header-title">SONG LIBRARY</div>
-        <div style="font-family: var(--font-action); font-weight: 900; font-size: 16px;" id="lib-count">0 SONGS</div>
-      </div>
-
-      <div style="flex: 1; display: flex; flex-direction: column; margin: 20px; gap: 10px; overflow: auto;">
-        <div>
-          <p class="library-label">Apple Playlist URL</p>
-          <input id="apple-url" class="library-input" type="url" placeholder="https://music.apple.com/...">
-          <button class="btn-manga btn-magenta" id="btn-import-apple" style="font-size: 18px;" type="button">Import</button>
+          <div class="search-row">
+            <input id="catalog-search" class="field" type="search" placeholder="Search 365+ anime songs…">
+            <select id="catalog-era" class="field era-select" aria-label="Filter era">
+              <option value="all">All</option>
+              <option value="00s">00s</option>
+              <option value="10s">10s</option>
+              <option value="20s">20s</option>
+            </select>
+          </div>
+          <p class="list-summary" id="catalog-summary"></p>
+          <div class="library-list catalog-list" id="catalog-list"></div>
         </div>
 
-        <div>
-          <p class="library-label">Manual Paste</p>
-          <textarea id="import-text" class="library-input" rows="4" placeholder="Song - Artist | Anime"></textarea>
-          <button class="btn-manga btn-magenta" id="btn-append" style="font-size: 18px;" type="button">Add Songs</button>
-          <button class="btn-manga btn-cyan" id="btn-resolve" style="font-size: 18px; margin-top: 10px;" type="button">Resolve Previews</button>
-        </div>
-
-        <div class="library-status" id="library-status">Paste songs or import from Apple.</div>
-
-        <div style="flex: 1; overflow: auto;">
-          <p class="library-label">Songs (<span id="song-count">0</span>)</p>
+        <!-- Your Library -->
+        <div class="card-section">
+          <span class="section-label">YOUR SONGS</span>
+          <div class="search-row">
+            <input id="lib-search" class="field" type="search" placeholder="Filter your songs…">
+            <select id="lib-sort" class="field era-select" aria-label="Sort songs">
+              <option value="title">A–Z</option>
+              <option value="artist">Artist</option>
+              <option value="wins">Wins</option>
+              <option value="quiz">Quiz</option>
+              <option value="newest">New</option>
+            </select>
+          </div>
+          <div class="filter-chips" role="group" aria-label="Filter songs">
+            <button type="button" data-filter="all" aria-pressed="true">ALL</button>
+            <button type="button" data-filter="playable" aria-pressed="false">READY</button>
+            <button type="button" data-filter="noclip" aria-pressed="false">MISSING</button>
+          </div>
+          <p class="list-summary" id="list-summary"></p>
           <div class="library-list" id="song-list"></div>
+          <button type="button" class="action-btn secondary" id="btn-show-more" hidden>SHOW MORE</button>
         </div>
-      </div>
-    </div>
-  </div>
 
-  <nav class="manga-nav-strip">
-    <button class="nav-item active-tab" data-screen="arena-bracket" type="button">BRACKET</button>
-    <button class="nav-item" data-screen="arena-quiz" type="button">QUIZ</button>
-    <button class="nav-item" data-screen="arena-library" type="button">LIBRARY</button>
+        <!-- Collapsed Import / Manage -->
+        <details class="manage-drawer">
+          <summary>Import / Export / Clear</summary>
+          <div class="drawer-inner">
+            <p class="library-status" id="library-status" role="status" aria-live="polite"></p>
+            <label class="field-label" for="apple-url">Apple Playlist URL</label>
+            <input id="apple-url" class="field" type="url" inputmode="url" placeholder="https://music.apple.com/…" autocomplete="off">
+            <label class="field-label" for="worker-url">Cloudflare Worker URL (optional)</label>
+            <input id="worker-url" class="field" type="url" inputmode="url" placeholder="https://your-worker.workers.dev" autocomplete="off">
+            <button type="button" class="action-btn secondary" id="btn-import-apple">IMPORT APPLE PLAYLIST</button>
+
+            <label class="field-label" for="import-text">Manual Paste (<span id="song-count">0</span> saved)</label>
+            <textarea id="import-text" class="field" rows="3" placeholder="Gurenge - LiSA | Demon Slayer"></textarea>
+            <div class="btn-row">
+              <button type="button" class="action-btn primary" id="btn-append">ADD</button>
+              <label class="action-btn secondary file-label" for="file-input">FILE…</label>
+              <input id="file-input" type="file" accept=".txt,.csv,.json,text/plain,text/csv,application/json" class="sr-only">
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="action-btn secondary" id="btn-export-json">JSON</button>
+              <button type="button" class="action-btn secondary" id="btn-export-csv">CSV</button>
+              <button type="button" class="action-btn danger" id="btn-clear-library">CLEAR</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Main">
+    <button type="button" class="nav-item active-tab" data-screen="arena-bracket" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h5v4H4zM4 15h5v4H4zM15 10h5v4h-5zM9 7h3v10H9M12 12h3"/></svg>
+      <span>Bracket</span>
+    </button>
+    <button type="button" class="nav-item" data-screen="arena-quiz">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.8 2.1c-.8.5-1.3 1-1.3 1.9M12 17h.01"/></svg>
+      <span>Quiz</span>
+    </button>
+    <button type="button" class="nav-item" data-screen="arena-aux">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="1.5"/><rect x="17" y="13" width="4" height="7" rx="1.5"/></svg>
+      <span>Aux</span>
+    </button>
+    <button type="button" class="nav-item" data-screen="arena-library">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>Songs</span>
+    </button>
   </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
 <audio id="quiz-audio" preload="none"></audio>
-<audio id="bracket-audio" preload="none"></audio>
-<script src="app.js?v=10"></script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./service-worker.js").then((reg) => {
-        console.log("✓ Service Worker registered");
-      }).catch((err) => {
-        console.log("Service Worker registration failed:", err);
-      });
-    });
-  }
-</script>
+<audio id="preview-audio" preload="none"></audio>
+<noscript><p style="padding:20px;font-family:sans-serif;color:#fff">Enable JavaScript to use Anime Aux.</p></noscript>
+<script type="module" src="./js/main.js?v=20"></script>
 </body>
 </html>

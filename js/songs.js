@@ -1,0 +1,220 @@
+// Song model, parsing, dedupe, export. Pure (no DOM) except none.
+
+import { makeId, normalizeText } from "./util.js";
+
+export const DEFAULT_PLAYLIST_URL =
+  "https://music.apple.com/us/playlist/anime/pl.u-EdAVkGeIDdvKmBm";
+
+// Curated starter pack. previewUrl is only kept where it was already known
+// good; everything else gets resolved via the iTunes matcher (which now
+// refuses low-confidence matches instead of mapping a wrong clip).
+export const STARTER_SONGS = [
+  { title: "The Rumbling", artist: "SiM", anime: "Attack on Titan", previewUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/1f/9c/94/1f9c9488-e22b-37ee-0f87-11f8b8323c27/mzaf_4189924617030195397.plus.aac.p.m4a" },
+  { title: "Unravel", artist: "TK from Ling tosite sigure", anime: "Tokyo Ghoul", previewUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/35/f4/2d/35f42dd9-abe9-161c-8eac-99dd348f99e6/mzaf_5386318182593403976.plus.aac.p.m4a" },
+  { title: "Gurenge", artist: "LiSA", anime: "Demon Slayer" },
+  { title: "Homura", artist: "LiSA", anime: "Demon Slayer: Mugen Train" },
+  { title: "Zankyosanka", artist: "Aimer", anime: "Demon Slayer" },
+  { title: "Silhouette", artist: "KANA-BOON", anime: "Naruto Shippuden" },
+  { title: "Sign", artist: "FLOW", anime: "Naruto" },
+  { title: "Haruka Kanata", artist: "ASIAN KUNG-FU GENERATION", anime: "Naruto" },
+  { title: "Kaikai Kitan", artist: "Eve", anime: "Jujutsu Kaisen" },
+  { title: "Kick Back", artist: "Kenshi Yonezu", anime: "Chainsaw Man" },
+  { title: "Crossing Field", artist: "LiSA", anime: "Sword Art Online" },
+  { title: "Ignite", artist: "Eir Aoi", anime: "Sword Art Online II" },
+  { title: "Colors", artist: "FLOW", anime: "Code Geass" },
+  { title: "Again", artist: "YUI", anime: "Fullmetal Alchemist: Brotherhood" },
+  { title: "Ready Steady Go", artist: "L'Arc-en-Ciel", anime: "Fullmetal Alchemist" },
+  { title: "Rewrite", artist: "ASIAN KUNG-FU GENERATION", anime: "Fullmetal Alchemist: Brotherhood" },
+  { title: "Asterisk", artist: "ORANGE RANGE", anime: "Bleach" },
+  { title: "Rolling Star", artist: "YUI", anime: "Bleach" },
+  { title: "Shoujo S", artist: "SCANDAL", anime: "Bleach" },
+  { title: "Harukaze", artist: "SCANDAL", anime: "Bleach" },
+  { title: "A Cruel Angel's Thesis", artist: "Yoko Takahashi", anime: "Neon Genesis Evangelion" },
+  { title: "Tank!", artist: "Seatbelts", anime: "Cowboy Bebop" },
+  { title: "The Real Folk Blues", artist: "Seatbelts", anime: "Cowboy Bebop" },
+  { title: "Inner Universe", artist: "Origa", anime: "Ghost in the Shell: Stand Alone Complex" },
+  { title: "Brave Shine", artist: "Aimer", anime: "Fate/stay night: Unlimited Blade Works" },
+  { title: "Sincerely", artist: "TRUE", anime: "Violet Evergarden" },
+  { title: "Duvet", artist: "boa", anime: "Serial Experiments Lain" },
+  { title: "We Are!", artist: "Hiroshi Kitadani", anime: "One Piece" },
+  { title: "Butter-Fly", artist: "Koji Wada", anime: "Digimon Adventure" },
+  { title: "My War", artist: "Shinsei Kamattechan", anime: "Attack on Titan" },
+];
+
+export function createSong(data = {}) {
+  const num = (v) => (Number.isFinite(v) ? v : 0);
+  return {
+    id: data.id ? String(data.id) : makeId(),
+    title: data.title ? String(data.title).trim() : "",
+    artist: data.artist ? String(data.artist).trim() : "Unknown Artist",
+    anime: data.anime ? String(data.anime).trim() : "",
+    previewUrl: data.previewUrl ? String(data.previewUrl).trim() : "",
+    artworkUrl: data.artworkUrl ? String(data.artworkUrl).trim() : "",
+    trackId: data.trackId != null && data.trackId !== "" ? String(data.trackId) : "",
+    matchScore: Number.isFinite(data.matchScore) ? data.matchScore : null,
+    wins: num(data.wins),
+    quizSeen: num(data.quizSeen),
+    quizCorrect: num(data.quizCorrect),
+    addedAt: Number.isFinite(data.addedAt) ? data.addedAt : Date.now(),
+  };
+}
+
+// Title with "(feat. ...)", "[Remaster]", "- TV Size" style suffixes removed.
+// Used for matching + dedupe + guess checking so variants collapse together.
+export function coreTitle(title) {
+  let t = String(title || "").trim();
+  t = t.replace(/\s*[\(\[][^)\]]*\b(feat\.?|ft\.?|remaster\w*|tv size|short ver\.?|version)\b[^)\]]*[\)\]]/gi, "");
+  t = t.replace(/\s+-\s+(TV Size|Short Version|.*Remaster.*|.*Version).*$/i, "");
+  t = t.replace(/\s*\([^)]*\)\s*$/, (m) =>
+    /\b(feat|remaster\w*|ver|version|tv)\b/i.test(m) ? "" : m);
+  return t.trim() || String(title || "").trim();
+}
+
+function artistKey(artist) {
+  const first = String(artist || "")
+    .split(/\s+(?:feat\.?|ft\.?|&)\s+/i)[0]
+    .split(",")[0];
+  return normalizeText(first);
+}
+
+export function dedupeSongs(songs) {
+  const map = new Map();
+  const keyFor = (item) =>
+    item.trackId
+      ? `track:${item.trackId}`
+      : `${normalizeText(coreTitle(item.title))}::${artistKey(item.artist)}`;
+  for (const raw of songs || []) {
+    const item = createSong(raw);
+    if (!item.title) continue;
+    // A trackId match wins over the text key (same recording, re-titled).
+    let key = keyFor(item);
+    if (!map.has(key) && item.trackId) {
+      const textKey = `${normalizeText(coreTitle(item.title))}::${artistKey(item.artist)}`;
+      if (map.has(textKey)) key = textKey;
+    }
+    const existing = map.get(key);
+    if (!existing) {
+      map.set(key, item);
+      continue;
+    }
+    map.set(key, {
+      ...existing,
+      id: existing.id || item.id,
+      anime: existing.anime || item.anime,
+      previewUrl: existing.previewUrl || item.previewUrl,
+      artworkUrl: existing.artworkUrl || item.artworkUrl,
+      trackId: existing.trackId || item.trackId,
+      matchScore: Math.max(existing.matchScore ?? -1, item.matchScore ?? -1) >= 0
+        ? Math.max(existing.matchScore ?? -1, item.matchScore ?? -1)
+        : null,
+      wins: Math.max(existing.wins, item.wins),
+      quizSeen: Math.max(existing.quizSeen, item.quizSeen),
+      quizCorrect: Math.max(existing.quizCorrect, item.quizCorrect),
+      addedAt: Math.min(existing.addedAt, item.addedAt),
+    });
+  }
+  const out = [...map.values()];
+  const seen = new Set();
+  for (const s of out) {
+    if (!s.id || seen.has(s.id)) s.id = makeId();
+    seen.add(s.id);
+  }
+  return out;
+}
+
+// "Gurenge - LiSA | Demon Slayer" (also — / – separators, TSV, "Title | Anime")
+export function parseSongLine(line) {
+  const raw = String(line || "")
+    .trim()
+    .replace(/^\d+[.)]\s*/, "") // numbered playlist paste: "1. Gurenge - LiSA"
+    .replace(/^[-•*]\s*/, "");
+  if (!raw || raw.startsWith("#")) return null;
+  const parts = raw.split("|").map((s) => s.trim());
+  const left = parts[0].replace(/\t/g, " - ");
+  const anime = parts.slice(1).join(" | "); // keep any extra pipes in the name
+  let title = left;
+  let artist = "Unknown Artist";
+  for (const sep of [" - ", " — ", " – "]) {
+    const idx = left.indexOf(sep);
+    if (idx > 0) {
+      title = left.slice(0, idx).trim();
+      artist = left.slice(idx + sep.length).trim() || artist;
+      break;
+    }
+  }
+  if (!title) return null;
+  return createSong({ title, artist, anime });
+}
+
+// Proper CSV line splitter honoring double quotes.
+export function splitCSVLine(line) {
+  const out = [];
+  let cur = "";
+  let inQuotes = false;
+  const s = String(line || "");
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (s[i + 1] === '"') { cur += '"'; i += 1; }
+        else inQuotes = false;
+      } else cur += ch;
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      out.push(cur.trim());
+      cur = "";
+    } else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+// Parse a pasted / file-imported block: line format or CSV (title,artist,anime).
+export function parseLibraryText(text) {
+  const songs = [];
+  for (const line of String(text || "").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    // Header row from a spreadsheet export.
+    if (/^title\s*,\s*artist/i.test(trimmed)) continue;
+    let song = null;
+    if (trimmed.includes("|")) {
+      song = parseSongLine(trimmed);
+    } else if (trimmed.includes(",") || trimmed.includes(";")) {
+      const fields = splitCSVLine(trimmed.replace(/;/g, ","));
+      if (fields.length >= 2 && fields[0]) {
+        song = createSong({
+          title: fields[0],
+          artist: fields[1] || "Unknown Artist",
+          anime: fields[2] || "",
+          previewUrl: fields[3] || "", // round-trips our own CSV export
+        });
+      }
+    }
+    if (!song) song = parseSongLine(trimmed);
+    if (song) songs.push(song);
+  }
+  return dedupeSongs(songs);
+}
+
+export function songToLine(song) {
+  return `${song.title} - ${song.artist}${song.anime ? ` | ${song.anime}` : ""}`;
+}
+
+function csvCell(v) {
+  const s = String(v || "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+export function songsToCSV(songs) {
+  const rows = ["title,artist,anime,previewUrl"];
+  for (const s of songs) {
+    rows.push([s.title, s.artist, s.anime, s.previewUrl].map(csvCell).join(","));
+  }
+  return rows.join("\n") + "\n";
+}
+
+export function songKey(song) {
+  return `${normalizeText(coreTitle(song.title))}::${artistKey(song.artist)}`;
+}

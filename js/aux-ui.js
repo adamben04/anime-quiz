@@ -1,0 +1,171 @@
+// AUX Party screen controller: road-trip blind rapid-fire buzzer + car scoreboard.
+// Designed for zero-reading, giant-button play with friends on aux.
+
+import { pickQuizSong } from "./quiz.js";
+import { isPreviewExpired, refreshPreviewUrl } from "./api.js";
+
+export function initAux(ctx) {
+  const { state, refs } = ctx;
+  const audio = refs.quizAudio;
+
+  let currentSong = null;
+  let revealed = false;
+  let recentIds = [];
+  let token = 0;
+
+  function renderPlayers() {
+    if (!refs.auxPlayers) return;
+    const frag = document.createDocumentFragment();
+    state.players.forEach((p, idx) => {
+      const row = document.createElement("div");
+      row.className = "aux-player";
+
+      const name = document.createElement("span");
+      name.className = "aux-player-name";
+      name.textContent = p.name;
+
+      const score = document.createElement("span");
+      score.className = "aux-player-score";
+      score.textContent = String(p.score || 0);
+
+      const plus = document.createElement("button");
+      plus.type = "button";
+      plus.className = "pill-btn aux-plus";
+      plus.textContent = "+1";
+      plus.setAttribute("aria-label", `Add point to ${p.name}`);
+      plus.addEventListener("click", () => {
+        p.score = (p.score || 0) + 1;
+        ctx.save();
+        renderPlayers();
+      });
+
+      row.append(name, score, plus);
+      frag.appendChild(row);
+    });
+    refs.auxPlayers.replaceChildren(frag);
+    if (refs.auxRemovePlayer) refs.auxRemovePlayer.disabled = state.players.length <= 2;
+    if (refs.auxAddPlayer) refs.auxAddPlayer.disabled = state.players.length >= 6;
+  }
+
+  function updateUI() {
+    const hasSong = Boolean(currentSong);
+    const playing = !audio.paused && hasSong && ctx.isActiveScreen("arena-aux");
+    refs.auxWave?.classList.toggle("is-playing", playing);
+    refs.auxPlayBtn.textContent = playing ? "❚❚ PAUSE" : "▶ PLAY";
+    refs.auxRevealBtn.hidden = !hasSong || revealed;
+    refs.auxNextBtn.hidden = !revealed;
+    refs.auxAnswer.hidden = !revealed;
+    refs.auxMystery.hidden = revealed;
+    if (!hasSong) {
+      refs.auxMysteryTitle.textContent = "AUX PARTY";
+      refs.auxMysterySub.textContent = "Tap PLAY to drop a random track";
+    } else if (!revealed) {
+      refs.auxMysteryTitle.textContent = "SHOUT IT!";
+      refs.auxMysterySub.textContent = "First to name the song or anime gets +1";
+    }
+  }
+
+  async function nextTrack() {
+    const myToken = ++token;
+    audio.pause();
+    revealed = false;
+    const pool = ctx.playable();
+    if (!pool.length) {
+      currentSong = null;
+      refs.auxMysteryTitle.textContent = "NO CLIPS";
+      refs.auxMysterySub.textContent = "Tap SONGS to add a pack";
+      updateUI();
+      return;
+    }
+
+    const maxRecent = Math.min(40, Math.max(2, Math.floor(pool.length * 0.65)));
+    if (recentIds.length > maxRecent) recentIds = recentIds.slice(-maxRecent);
+    const song = pickQuizSong(pool, currentSong?.id || null, Math.random, recentIds);
+    if (!song) return;
+    currentSong = song;
+    recentIds.push(song.id);
+    if (recentIds.length > maxRecent) recentIds.shift();
+
+    updateUI();
+    if (isPreviewExpired(song.previewUrl)) {
+      refs.auxMysterySub.textContent = "Loading clip…";
+      await refreshPreviewUrl(song);
+      if (myToken !== token) return;
+      ctx.save();
+    }
+
+    audio.src = song.previewUrl;
+    audio.currentTime = 0;
+    audio.play().then(updateUI).catch(() => {
+      refs.auxMysterySub.textContent = "Tap PLAY to start audio";
+      updateUI();
+    });
+  }
+
+  function togglePlay() {
+    if (!currentSong) {
+      nextTrack();
+      return;
+    }
+    if (!audio.paused) {
+      audio.pause();
+    } else {
+      audio.play().catch(() => ctx.toast("Tap PLAY again"));
+    }
+    updateUI();
+  }
+
+  function reveal() {
+    if (!currentSong) return;
+    revealed = true;
+    refs.auxAnswerTitle.textContent = currentSong.title;
+    refs.auxAnswerMeta.textContent =
+      `${currentSong.anime ? `${currentSong.anime} · ` : ""}${currentSong.artist}`;
+    if (currentSong.artworkUrl) {
+      refs.auxAnswerArt.src = currentSong.artworkUrl;
+      refs.auxAnswerArt.hidden = false;
+    } else {
+      refs.auxAnswerArt.hidden = true;
+      refs.auxAnswerArt.removeAttribute("src");
+    }
+    updateUI();
+  }
+
+  function stop() {
+    token += 1;
+    audio.pause();
+    updateUI();
+  }
+
+  refs.auxPlayBtn.addEventListener("click", togglePlay);
+  refs.auxRevealBtn.addEventListener("click", reveal);
+  refs.auxNextBtn.addEventListener("click", nextTrack);
+  refs.auxAddPlayer?.addEventListener("click", () => {
+    if (state.players.length >= 6) return;
+    state.players.push({ name: `P${state.players.length + 1}`, score: 0 });
+    ctx.save();
+    renderPlayers();
+  });
+  refs.auxRemovePlayer?.addEventListener("click", () => {
+    if (state.players.length <= 2) return;
+    state.players.pop();
+    ctx.save();
+    renderPlayers();
+  });
+  refs.auxResetScores?.addEventListener("click", () => {
+    state.players.forEach((p) => { p.score = 0; });
+    ctx.save();
+    renderPlayers();
+    ctx.toast("Scores reset");
+  });
+
+  audio.addEventListener("playing", updateUI);
+  audio.addEventListener("pause", updateUI);
+  audio.addEventListener("ended", () => {
+    if (ctx.isActiveScreen("arena-aux") && currentSong && !revealed) reveal();
+  });
+
+  renderPlayers();
+  updateUI();
+  return { nextTrack, stop, renderPlayers };
+}

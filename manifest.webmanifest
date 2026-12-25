@@ -1,25 +1,17 @@
 {
   "name": "Anime Music Arena",
   "short_name": "Anime Arena",
-  "description": "Endless anime song bracket and quiz.",
+  "description": "Endless anime song bracket and name-that-tune quiz.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0d1017",
-  "theme_color": "#0d1017",
+  "background_color": "#09090c",
+  "theme_color": "#09090c",
   "lang": "en",
   "icons": [
-    {
-      "src": "./icons/icon-192.svg",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "./icons/icon-512.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/icon-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

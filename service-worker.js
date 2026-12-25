@@ -1,4 +1,6 @@
-const CACHE_VERSION = "v10";
+// Bump CACHE_VERSION whenever precached assets change. The app shell is
+// versioned here only (no ?v= query strings to drift out of sync).
+const CACHE_VERSION = "v20";
 const STATIC_CACHE = `anime-music-arena-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `anime-music-arena-runtime-${CACHE_VERSION}`;
 
@@ -6,16 +8,39 @@ const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
-  "./app.js",
   "./manifest.webmanifest",
   "./service-worker.js",
+  "./js/main.js",
+  "./js/util.js",
+  "./js/songs.js",
+  "./js/catalog.js",
+  "./js/matcher.js",
+  "./js/bracket.js",
+  "./js/quiz.js",
+  "./js/store.js",
+  "./js/api.js",
+  "./js/ui.js",
+  "./js/bracket-ui.js",
+  "./js/quiz-ui.js",
+  "./js/aux-ui.js",
+  "./js/library-ui.js",
   "./icons/icon-192.svg",
-  "./icons/icon-512.svg"
+  "./icons/icon-512.svg",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/icon-maskable-512.png",
+  "./icons/apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) => cache.addAll(APP_SHELL))
+    caches.open(STATIC_CACHE).then((cache) =>
+      Promise.all(APP_SHELL.map((url) =>
+        fetch(url, { cache: "reload" }).then((resp) => {
+          if (resp.ok) return cache.put(url, resp);
+        })
+      ))
+    )
   );
   self.skipWaiting();
 });
@@ -24,9 +49,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(
-      keys
-        .filter((key) => ![STATIC_CACHE, RUNTIME_CACHE].includes(key))
-        .map((key) => caches.delete(key))
+      keys.filter((k) => ![STATIC_CACHE, RUNTIME_CACHE].includes(k)).map((k) => caches.delete(k))
     );
     await self.clients.claim();
   })());
@@ -35,61 +58,55 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
-
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
     event.respondWith(handleNavigate(request));
     return;
   }
 
-  if (request.destination === "script" || request.destination === "style") {
-    event.respondWith(staleWhileRevalidate(request));
+  const isFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
+  if (url.origin === self.location.origin || isFont) {
+    event.respondWith(staleWhileRevalidate(event, request, isFont ? RUNTIME_CACHE : STATIC_CACHE));
   }
 });
 
 async function handleNavigate(request) {
+  const network = fetch(request).then(async (response) => {
+    if (response.ok) {
+      const cache = await caches.open(RUNTIME_CACHE);
+      cache.put(request, response.clone());
+    }
+    return response;
+  });
   try {
-    const fresh = await fetch(request);
-    const cache = await caches.open(RUNTIME_CACHE);
-    cache.put(request, fresh.clone());
-    return fresh;
+    return await network;
   } catch {
-    const cached = await caches.match(request);
+    const cached = (await caches.match(request, { ignoreSearch: true })) ||
+      (await caches.match("./index.html", { ignoreSearch: true }));
     if (cached) return cached;
-    const fallback = await caches.match("./index.html");
-    if (fallback) return fallback;
-
     return new Response(
-      "<!doctype html><html><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Offline</title><body style='font-family:system-ui;background:#0d1017;color:#edf1fa;padding:24px'><h1>Offline</h1><p>Reconnect and refresh to continue.</p></body></html>",
+      "<!doctype html><html><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Offline</title><body style='font-family:system-ui;background:#09090c;color:#f8fafc;padding:24px'><h1>Offline</h1><p>Reconnect and refresh to continue.</p></body></html>",
       { headers: { "Content-Type": "text/html; charset=UTF-8" } }
     );
   }
 }
 
-async function staleWhileRevalidate(request) {
-  const cache = await caches.open(RUNTIME_CACHE);
-  const cached = await cache.match(request);
-
+async function staleWhileRevalidate(event, request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request, { ignoreSearch: true });
   const networkFetch = fetch(request)
     .then((response) => {
-      if (response && response.ok) {
-        cache.put(request, response.clone());
-      }
+      if (response && response.ok) cache.put(request, response.clone());
       return response;
     })
     .catch(() => null);
 
-  if (cached) return cached;
-  const network = await networkFetch;
-  if (network) return network;
-
-  return new Response("", {
-    headers: {
-      "Content-Type": request.destination === "style"
-        ? "text/css; charset=UTF-8"
-        : "application/javascript; charset=UTF-8"
-    }
-  });
+  if (cached) {
+    event.waitUntil(networkFetch);
+    return cached;
+  }
+  const fresh = await networkFetch;
+  if (fresh) return fresh;
+  return new Response("Offline and not cached", { status: 503, statusText: "Offline" });
 }

@@ -1,0 +1,8 @@
+# Cloudflare Pages: keep source/tests/docs out of the deployed site.
+# (The Worker in cloudflare-worker.js is deployed separately via Wrangler.)
+test/
+package.json
+cloudflare-worker.js
+*.md
+.gitignore
+.assetsignore

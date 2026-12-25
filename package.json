@@ -1,0 +1,11 @@
+{
+  "name": "anime-music-arena",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Endless anime-song bracket + name-that-tune quiz. Zero-build static site.",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "check": "node --check js/main.js && node --check js/bracket-ui.js && node --check js/quiz-ui.js && node --check js/library-ui.js"
+  }
+}

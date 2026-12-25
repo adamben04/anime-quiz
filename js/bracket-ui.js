@@ -1,0 +1,299 @@
+// Bracket screen controller: clean power-of-two tournaments (no play-ins),
+// immediate persistence on every vote, zero-overlap cards, simple Play/Pause.
+
+import {
+  currentMatch, roundLabel, matchProgress, vote as engineVote,
+  undo as engineUndo, canUndo, newTournament, rehydrateBracket, pickTournamentIds,
+} from "./bracket.js";
+import { findItunesMatch, applyMatch, isSafeMediaUrl, isPreviewExpired, refreshPreviewUrl } from "./api.js";
+import { handleTwoStep } from "./ui.js";
+
+export function initBracket(ctx) {
+  const { state, refs } = ctx;
+  const previewAudio = refs.previewAudio;
+
+  let previewSide = null; // "left" | "right" | null
+  let resolvingSide = null;
+  let lastWinnerIds = [];
+  let voteLockUntil = 0;
+  let playToken = 0;
+
+  function bracketPoolIds() {
+    const playable = ctx.playable();
+    const source = playable.length >= 2 ? playable : state.songs;
+    return source.map((s) => s.id);
+  }
+
+  function syncBracket() {
+    const ids = state.songs.map((s) => s.id);
+    state.bracket = rehydrateBracket(state.bracket, ids);
+  }
+
+  function stopPreview() {
+    playToken += 1;
+    previewSide = null;
+    resolvingSide = null;
+    previewAudio.pause();
+  }
+
+  function setCard(panel, voteBtn, artEl, winsEl, song, emptyTitle, emptySubtitle) {
+    if (!song) {
+      panel.classList.add("is-disabled");
+      voteBtn.disabled = true;
+      voteBtn.querySelector(".panel-song").textContent = emptyTitle;
+      voteBtn.querySelector(".panel-anime").textContent = emptySubtitle;
+      artEl.hidden = true;
+      artEl.removeAttribute("src");
+      winsEl.textContent = "";
+      voteBtn.setAttribute("aria-label", emptyTitle);
+      return;
+    }
+    panel.classList.remove("is-disabled");
+    voteBtn.disabled = false;
+    voteBtn.querySelector(".panel-song").textContent = song.title;
+    voteBtn.querySelector(".panel-anime").textContent =
+      song.anime || song.artist || "";
+    voteBtn.setAttribute("aria-label", `Vote for ${song.title}${song.anime ? ` from ${song.anime}` : ""}`);
+    if (song.artworkUrl) {
+      artEl.src = song.artworkUrl;
+      artEl.hidden = false;
+    } else {
+      artEl.hidden = true;
+      artEl.removeAttribute("src");
+    }
+    winsEl.textContent = song.artist || "";
+  }
+
+  function renderSizeChips() {
+    if (!refs.bracketSizeChips) return;
+    const currentSize = state.settings.bracketSize || 32;
+    refs.bracketSizeChips.forEach((btn) => {
+      const sz = Number(btn.dataset.size);
+      btn.setAttribute("aria-pressed", String(sz === currentSize));
+    });
+  }
+
+  function renderRoundPips(b) {
+    if (!refs.bracketRoundBar) return;
+    const totalMatches = Math.max(1, (b.size || b.roundSlots || 2) - 1);
+    const doneInPrevRounds = Math.max(0, (b.size || b.roundSlots || 2) - (b.roundSlots || 2));
+    const progress = matchProgress(b);
+    const doneTotal = Math.min(totalMatches, doneInPrevRounds + progress.done);
+    const pct = b.phase === "champion" ? 100 : Math.round((doneTotal / totalMatches) * 100);
+    refs.bracketRoundBar.style.width = `${pct}%`;
+  }
+
+  function render() {
+    const b = state.bracket;
+    const championSong = b?.phase === "champion" ? ctx.byId(b.championId) : null;
+
+    refs.bracketGate.hidden = Boolean(championSong);
+    refs.championCard.hidden = !championSong;
+    refs.bracketActions.hidden = Boolean(championSong) || !b || b.phase === "empty";
+    renderSizeChips();
+
+    if (!b || b.phase === "empty") {
+      refs.bracketRoundHud.textContent = "ADD SONGS";
+      refs.bracketMatchHud.textContent = "NEED 2+";
+      setCard(refs.leftPanel, refs.leftVote, refs.leftArt, refs.leftWins, null, "ADD SONGS", "Tap SONGS below");
+      setCard(refs.rightPanel, refs.rightVote, refs.rightArt, refs.rightWins, null, "TO START", "Pick a pack");
+      refs.undoBtn.disabled = true;
+      updatePreviewButtons();
+      return;
+    }
+
+    renderRoundPips(b);
+
+    if (championSong) {
+      refs.bracketRoundHud.textContent = "WINNER";
+      refs.bracketMatchHud.textContent = `#${b.tournament}`;
+      refs.championTitle.textContent = championSong.title;
+      refs.championMeta.textContent =
+        `${championSong.anime ? `${championSong.anime} · ` : ""}${championSong.artist}`;
+      if (championSong.artworkUrl) {
+        refs.championArt.src = championSong.artworkUrl;
+        refs.championArt.hidden = false;
+      } else {
+        refs.championArt.hidden = true;
+      }
+      refs.championPlayBtn.disabled = false;
+      ctx.announce(`Champion: ${championSong.title}`);
+      return;
+    }
+
+    const progress = matchProgress(b);
+    refs.bracketRoundHud.textContent = roundLabel(b);
+    refs.bracketMatchHud.textContent = `${progress.current} / ${Math.max(1, progress.total)}`;
+    const match = currentMatch(b);
+    setCard(refs.leftPanel, refs.leftVote, refs.leftArt, refs.leftWins,
+      match ? ctx.byId(match.leftId) : null);
+    setCard(refs.rightPanel, refs.rightVote, refs.rightArt, refs.rightWins,
+      match ? ctx.byId(match.rightId) : null);
+    refs.undoBtn.disabled = !canUndo(b);
+    updatePreviewButtons();
+  }
+
+  function currentSong(side) {
+    const match = currentMatch(state.bracket);
+    if (!match) return null;
+    return ctx.byId(side === "left" ? match.leftId : match.rightId);
+  }
+
+  function updatePreviewButtons() {
+    const setBtn = (btn, side) => {
+      const song = currentSong(side);
+      if (!song) { btn.textContent = "—"; btn.disabled = true; return; }
+      btn.disabled = Boolean(resolvingSide && resolvingSide !== side);
+      if (resolvingSide === side) btn.textContent = "…";
+      else if (previewSide === side && !previewAudio.paused) btn.textContent = "❚❚ PAUSE";
+      else btn.textContent = "▶ PLAY";
+      btn.setAttribute("aria-pressed", String(previewSide === side && !previewAudio.paused));
+      btn.setAttribute("aria-label", `Play preview of ${song.title}`);
+    };
+    setBtn(refs.leftPreviewToggle, "left");
+    setBtn(refs.rightPreviewToggle, "right");
+  }
+
+  async function togglePreview(side) {
+    const song = currentSong(side);
+    if (!song) return;
+    const token = ++playToken;
+
+    if (previewSide === side && !previewAudio.paused) {
+      previewAudio.pause();
+      previewSide = null;
+      updatePreviewButtons();
+      return;
+    }
+
+    if (!isSafeMediaUrl(song.previewUrl) || isPreviewExpired(song.previewUrl)) {
+      resolvingSide = side;
+      updatePreviewButtons();
+      const ok = isSafeMediaUrl(song.previewUrl)
+        ? await refreshPreviewUrl(song)
+        : Boolean(applyMatch(song, await findItunesMatch(song)));
+      resolvingSide = null;
+      if (token !== playToken || !currentSong(side) || currentSong(side).id !== song.id) {
+        updatePreviewButtons();
+        return;
+      }
+      if (!ok) {
+        updatePreviewButtons();
+        ctx.toast(`No clip for “${song.title}”`);
+        return;
+      }
+      ctx.save();
+      ctx.libraryRender?.();
+    }
+
+    previewSide = side;
+    previewAudio.src = song.previewUrl;
+    previewAudio.currentTime = 0;
+    previewAudio.play().then(() => {
+      updatePreviewButtons();
+    }).catch(() => {
+      previewSide = null;
+      updatePreviewButtons();
+      ctx.toast("Tap PLAY again");
+    });
+    updatePreviewButtons();
+  }
+
+  function doVote(sideIndex) {
+    const b = state.bracket;
+    if (!b || b.phase !== "playing") return;
+    if (Date.now() < voteLockUntil) return;
+    const match = currentMatch(b);
+    if (!match || match.isBye) return;
+    const winnerId = sideIndex === 0 ? match.leftId : match.rightId;
+    if (!winnerId) return;
+
+    stopPreview();
+    const result = engineVote(b, sideIndex);
+    if (!result) return;
+    voteLockUntil = Date.now() + 280;
+
+    const winner = ctx.byId(winnerId);
+    if (winner) winner.wins = (winner.wins || 0) + 1;
+    lastWinnerIds.push(winnerId);
+    if (lastWinnerIds.length > 20) lastWinnerIds.shift();
+
+    if (result.championId) {
+      const champ = ctx.byId(result.championId);
+      if (champ) {
+        state.champions.push({
+          songId: champ.id, title: champ.title, artist: champ.artist,
+          tournament: b.tournament, at: Date.now(),
+        });
+      }
+    }
+    // Immediate save so closing the iPhone app never loses tournament progress.
+    ctx.save();
+    render();
+  }
+
+  function doUndo() {
+    stopPreview();
+    if (engineUndo(state.bracket)) {
+      const undoneWinnerId = lastWinnerIds.pop();
+      if (undoneWinnerId) {
+        const s = ctx.byId(undoneWinnerId);
+        if (s) s.wins = Math.max(0, (s.wins || 0) - 1);
+      }
+      ctx.save();
+      render();
+    }
+  }
+
+  function restart(sizeOverride) {
+    stopPreview();
+    lastWinnerIds = [];
+    const requested = sizeOverride || state.settings.bracketSize || 32;
+    state.settings.bracketSize = requested;
+    const pool = bracketPoolIds();
+    const ids = pickTournamentIds(pool, requested);
+    state.bracket = newTournament(state.bracket, ids);
+    ctx.save();
+    render();
+    if (ids.length < requested) {
+      ctx.toast(`${ids.length}-song bracket (add ${requested}+ ready songs for ${requested})`);
+    } else {
+      ctx.toast(`New ${ids.length}-song bracket`);
+    }
+  }
+
+  // --- events ---
+  refs.leftVote.addEventListener("click", () => doVote(0));
+  refs.rightVote.addEventListener("click", () => doVote(1));
+  refs.leftPreviewToggle.addEventListener("click", () => togglePreview("left"));
+  refs.rightPreviewToggle.addEventListener("click", () => togglePreview("right"));
+  refs.undoBtn.addEventListener("click", doUndo);
+  refs.restartBtn.addEventListener("click", (e) =>
+    handleTwoStep(e.currentTarget, "Sure?", () => restart()));
+  refs.bracketSizeChips?.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sz = Number(btn.dataset.size) || 32;
+      restart(sz);
+    });
+  });
+  refs.championAgainBtn.addEventListener("click", () => restart());
+  refs.championPlayBtn.addEventListener("click", async () => {
+    const champ = ctx.byId(state.bracket?.championId);
+    if (!champ) return;
+    if (!isSafeMediaUrl(champ.previewUrl) || isPreviewExpired(champ.previewUrl)) {
+      const ok = isSafeMediaUrl(champ.previewUrl)
+        ? await refreshPreviewUrl(champ)
+        : Boolean(applyMatch(champ, await findItunesMatch(champ)));
+      if (!ok) { ctx.toast("No clip available"); return; }
+      ctx.save();
+    }
+    previewAudio.src = champ.previewUrl;
+    previewAudio.currentTime = 0;
+    previewAudio.play().catch(() => ctx.toast("Tap PLAY again"));
+  });
+  previewAudio.addEventListener("ended", () => { previewSide = null; updatePreviewButtons(); });
+  previewAudio.addEventListener("pause", () => updatePreviewButtons());
+
+  syncBracket();
+  return { render, syncBracket, stopPreview, vote: doVote, undo: doUndo, restart, togglePreview };
+}

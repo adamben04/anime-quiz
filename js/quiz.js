@@ -87,30 +87,36 @@ export function guessMatches(guess, song) {
 }
 
 // Build 4 multiple-choice options: correct song + up to 3 distractors.
-// Preference: same artist, then same anime, then anything else.
+// Prefers DISTINCT anime & titles so every round is fun and readable on mobile.
 export function buildChoices(song, pool, rng = Math.random) {
   const others = pool.filter(
     (s) => s.id !== song.id && normalizeText(coreTitle(s.title)) !== normalizeText(coreTitle(song.title))
   );
   const shuffled = shuffleArray(others, rng);
-  const sameArtist = shuffled.filter((s) => normalizeText(s.artist) === normalizeText(song.artist));
-  const sameAnime = song.anime
-    ? shuffled.filter((s) => s.anime && normalizeText(s.anime) === normalizeText(song.anime))
-    : [];
   const picked = [];
   const seenTitles = new Set([normalizeText(coreTitle(song.title))]);
-  const take = (candidates, count) => {
-    for (const c of candidates) {
-      if (picked.length >= count) break;
-      const key = normalizeText(coreTitle(c.title));
-      if (seenTitles.has(key)) continue;
-      seenTitles.add(key);
-      picked.push(c);
-    }
-  };
-  take(sameArtist, 3);
-  take(sameAnime, 3);
-  take(shuffled, 3);
+  const seenAnime = new Set();
+  if (song.anime) seenAnime.add(normalizeText(song.anime));
+
+  // Pass 1: distractors from distinct anime so we never show 4 songs from one show.
+  for (const c of shuffled) {
+    if (picked.length >= 3) break;
+    const tKey = normalizeText(coreTitle(c.title));
+    if (seenTitles.has(tKey)) continue;
+    const aKey = c.anime ? normalizeText(c.anime) : "";
+    if (aKey && seenAnime.has(aKey)) continue;
+    seenTitles.add(tKey);
+    if (aKey) seenAnime.add(aKey);
+    picked.push(c);
+  }
+  // Pass 2: fallback to any remaining distinct title if the pool lacks 4 shows.
+  for (const c of shuffled) {
+    if (picked.length >= 3) break;
+    const tKey = normalizeText(coreTitle(c.title));
+    if (seenTitles.has(tKey)) continue;
+    seenTitles.add(tKey);
+    picked.push(c);
+  }
   const options = shuffleArray([song, ...picked], rng);
   return { options, correctIndex: options.findIndex((o) => o.id === song.id) };
 }

@@ -21,9 +21,19 @@ export function initAux(ctx) {
       const row = document.createElement("div");
       row.className = "aux-player";
 
-      const name = document.createElement("span");
-      name.className = "aux-player-name";
+      const name = document.createElement("button");
+      name.type = "button";
+      name.className = "aux-player-name aux-player-rename";
       name.textContent = p.name;
+      name.title = "Tap to rename";
+      name.addEventListener("click", () => {
+        const next = prompt("Player name:", p.name);
+        if (next && next.trim()) {
+          p.name = next.trim().slice(0, 12);
+          ctx.save();
+          renderPlayers();
+        }
+      });
 
       const score = document.createElement("span");
       score.className = "aux-player-score";
@@ -53,6 +63,7 @@ export function initAux(ctx) {
     const hasSong = Boolean(currentSong);
     const playing = !audio.paused && hasSong && ctx.isActiveScreen("arena-aux");
     refs.auxWave?.classList.toggle("is-playing", playing);
+    refs.auxStage?.classList.toggle("is-playing", playing);
     refs.auxPlayBtn.textContent = playing ? "❚❚ PAUSE" : "▶ PLAY";
     refs.auxRevealBtn.hidden = !hasSong || revealed;
     refs.auxNextBtn.hidden = !revealed;

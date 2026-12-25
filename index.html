@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=34">
+<link rel="stylesheet" href="./styles.css?v=35">
 </head>
 <body>
 
@@ -109,6 +109,10 @@
       <div class="quiz-body">
         <div class="timer-stage" id="quiz-timer-wrap">
           <div class="timer-ring">
+            <svg class="timer-ring-svg" viewBox="0 0 176 176" aria-hidden="true">
+              <circle class="timer-ring-track" cx="88" cy="88" r="82"></circle>
+              <circle class="timer-ring-arc" id="quiz-timer-arc" cx="88" cy="88" r="82"></circle>
+            </svg>
             <div class="timer-digits" id="live-quiz-digits">20.00</div>
             <div class="timer-track" aria-hidden="true">
               <div class="timer-bar" id="quiz-timer-bar"></div>
@@ -137,12 +141,15 @@
     <!-- ========== AUX PARTY ========== -->
     <section id="arena-aux" class="screen" aria-labelledby="aux-heading">
       <header class="top-bar">
-        <h1 class="top-title" id="aux-heading">AUX PARTY</h1>
+        <div class="top-bar-left">
+          <h1 class="top-title" id="aux-heading">AUX PARTY</h1>
+          <button type="button" class="top-pill era-pill" id="aux-era-btn" title="Filter era">ALL</button>
+        </div>
         <button type="button" class="icon-pill" id="aux-reset-scores">Reset</button>
       </header>
 
       <div class="aux-body">
-        <div class="aux-stage">
+        <div class="aux-stage" id="aux-stage">
           <div class="aux-mystery" id="aux-mystery">
             <div class="aux-wave" id="aux-wave" aria-hidden="true">
               <span></span><span></span><span></span><span></span><span></span>
@@ -198,24 +205,26 @@
           <button type="button" class="action-btn primary" id="btn-starter">LOAD STARTER PACK</button>
         </div>
 
-        <!-- Discover / Add popular songs -->
-        <div class="card-section">
-          <div class="section-row">
-            <span class="section-label">DISCOVER PACKS</span>
-            <button type="button" class="icon-pill" id="btn-add-catalog-visible">Add all</button>
+        <!-- Discover / Add popular songs (auto-collapses when all are in library) -->
+        <details class="discover-drawer" id="discover-drawer">
+          <summary>DISCOVER PACKS</summary>
+          <div class="discover-drawer-body">
+            <div class="section-row">
+              <p class="list-summary" id="catalog-summary"></p>
+              <button type="button" class="icon-pill" id="btn-add-catalog-visible">Add all</button>
+            </div>
+            <div class="search-row">
+              <input id="catalog-search" class="field" type="search" placeholder="Search catalog…">
+              <select id="catalog-era" class="field era-select" aria-label="Filter era">
+                <option value="all">All</option>
+                <option value="00s">00s</option>
+                <option value="10s">10s</option>
+                <option value="20s">20s</option>
+              </select>
+            </div>
+            <div class="library-list catalog-list" id="catalog-list"></div>
           </div>
-          <div class="search-row">
-            <input id="catalog-search" class="field" type="search" placeholder="Search 583 anime songs…">
-            <select id="catalog-era" class="field era-select" aria-label="Filter era">
-              <option value="all">All</option>
-              <option value="00s">00s</option>
-              <option value="10s">10s</option>
-              <option value="20s">20s</option>
-            </select>
-          </div>
-          <p class="list-summary" id="catalog-summary"></p>
-          <div class="library-list catalog-list" id="catalog-list"></div>
-        </div>
+        </details>
 
         <!-- Your Library -->
         <div class="card-section">
@@ -295,6 +304,6 @@
 <audio id="quiz-audio" preload="none"></audio>
 <audio id="preview-audio" preload="none"></audio>
 <noscript><p style="padding:20px;font-family:sans-serif;color:#fff">Enable JavaScript to use Anime Aux.</p></noscript>
-<script type="module" src="./js/main.js?v=34"></script>
+<script type="module" src="./js/main.js?v=35"></script>
 </body>
 </html>

@@ -18,6 +18,29 @@ export function initBracket(ctx) {
   let voteLockUntil = 0;
   let playToken = 0;
   let preloadingKey = "";
+  const warmingIds = new Set();
+
+  // Immediately fetch 500x500 album art + preview for the *current* 2 cards
+  // so matchups don't sit as flat dark boxes before the background queue arrives.
+  function warmCurrentMatchArt(match) {
+    if (!match) return;
+    for (const [id, artEl] of [[match.leftId, refs.leftArt], [match.rightId, refs.rightArt]]) {
+      const song = ctx.byId(id);
+      if (!song || song.artworkUrl || warmingIds.has(id)) continue;
+      warmingIds.add(id);
+      findItunesMatch(song).then((m) => {
+        if (!m) return;
+        const ok = applyMatch(song, m);
+        if (!ok) return;
+        ctx.save({ debounce: true });
+        const cur = currentMatch(state.bracket);
+        if (cur && (cur.leftId === song.id || cur.rightId === song.id) && song.artworkUrl) {
+          artEl.src = song.artworkUrl;
+          artEl.hidden = false;
+        }
+      }).catch(() => {}).finally(() => { warmingIds.delete(id); });
+    }
+  }
 
   // Quietly warm the next matchup's Deezer preview & album art while listening.
   function preloadNextMatch() {
@@ -159,6 +182,7 @@ export function initBracket(ctx) {
       match ? ctx.byId(match.rightId) : null);
     refs.undoBtn.disabled = !canUndo(b);
     updatePreviewButtons();
+    warmCurrentMatchArt(match);
     preloadNextMatch();
   }
 

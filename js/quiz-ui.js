@@ -49,6 +49,16 @@ export function initQuiz(ctx) {
     tickHandle = null;
   }
 
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 82; // matches r=82 in SVG ring
+
+  function updateRingArc(remaining, remainingMs) {
+    if (!refs.quizTimerArc) return;
+    refs.quizTimerArc.style.strokeDasharray = String(RING_CIRCUMFERENCE);
+    refs.quizTimerArc.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - remaining));
+    refs.quizTimerArc.classList.toggle("warn", remainingMs < 10000 && remainingMs >= 5000);
+    refs.quizTimerArc.classList.toggle("danger", remainingMs < 5000);
+  }
+
   function startTicking() {
     clearTicks();
     tickHandle = setInterval(() => {
@@ -59,6 +69,7 @@ export function initQuiz(ctx) {
       const remaining = remainingMs / QUIZ_TIME_LIMIT_MS;
       refs.quizTimerBar.style.width = `${remaining * 100}%`;
       refs.quizTimerBar.classList.toggle("danger", remainingMs < 5000);
+      updateRingArc(remaining, remainingMs);
       if (elapsed >= QUIZ_TIME_LIMIT_MS) { finishStats(false, 0); reveal("timeout", 0); }
     }, 100);
   }
@@ -68,6 +79,7 @@ export function initQuiz(ctx) {
     refs.quizTimerDigits.textContent = formatTimer(QUIZ_TIME_LIMIT_MS);
     refs.quizTimerBar.style.width = "100%";
     refs.quizTimerBar.classList.remove("danger");
+    updateRingArc(1, QUIZ_TIME_LIMIT_MS);
   }
 
   function resetRoundChrome() {

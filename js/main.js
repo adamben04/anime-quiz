@@ -60,6 +60,7 @@ const refs = {
   quizTimerWrap: $("quiz-timer-wrap"),
   quizTimerDigits: $("live-quiz-digits"),
   quizTimerBar: $("quiz-timer-bar"),
+  quizTimerArc: $("quiz-timer-arc"),
   quizStatus: $("quiz-status"),
   btnQuizToggle: $("btn-quiz-toggle"),
   btnQuizSkip: $("btn-quiz-skip"),
@@ -71,6 +72,8 @@ const refs = {
   revealPoints: $("reveal-points"),
   revealArt: $("reveal-art"),
   // aux party
+  auxEraBtn: $("aux-era-btn"),
+  auxStage: $("aux-stage"),
   auxWave: $("aux-wave"),
   auxMystery: $("aux-mystery"),
   auxMysteryTitle: $("aux-mystery-title"),
@@ -114,6 +117,7 @@ const refs = {
   btnExportCsv: $("btn-export-csv"),
   btnClear: $("btn-clear-library"),
   // catalog
+  discoverDrawer: $("discover-drawer"),
   catalogSearch: $("catalog-search"),
   catalogEra: $("catalog-era"),
   catalogList: $("catalog-list"),
@@ -236,7 +240,7 @@ function bootstrap() {
   function syncEraButtons() {
     const era = state.settings.eraFilter || "all";
     const label = era === "all" ? "ALL" : era.toUpperCase();
-    for (const btn of [refs.bracketEraBtn, refs.quizEraBtn]) {
+    for (const btn of [refs.bracketEraBtn, refs.quizEraBtn, refs.auxEraBtn]) {
       if (!btn) continue;
       btn.textContent = label;
       btn.classList.toggle("is-filtered", era !== "all");
@@ -258,6 +262,10 @@ function bootstrap() {
   refs.quizEraBtn?.addEventListener("click", () => {
     cycleEra();
     if (state.activeScreen === "arena-quiz") quizCtrl?.startRound();
+  });
+  refs.auxEraBtn?.addEventListener("click", () => {
+    cycleEra();
+    if (state.activeScreen === "arena-aux") auxCtrl?.nextTrack();
   });
   syncEraButtons();
 

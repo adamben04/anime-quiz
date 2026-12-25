@@ -150,6 +150,10 @@ export function initLibrary(ctx) {
     const notOwned = catalogVisible.filter((e) => !owned.has(songKey(e))).length;
     catalogSummary.textContent =
       `${catalogVisible.length} shown · ${notOwned} not in library yet (${POPULAR_CATALOG.length} total)`;
+    // Auto-collapse Discover Packs once the entire catalog is already in your library.
+    if (refs.discoverDrawer && eraFilter === "all" && !q) {
+      refs.discoverDrawer.open = notOwned > 0;
+    }
 
     const frag = document.createDocumentFragment();
     if (!catalogVisible.length) {

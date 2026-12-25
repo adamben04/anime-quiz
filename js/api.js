@@ -77,9 +77,14 @@ function loadJsonp(url, timeoutMs = ITUNES_FETCH_TIMEOUT_MS, callbackParam = "ca
   });
 }
 
-async function searchDeezer(query, limit = 10) {
+async function searchDeezer(query, limit = 10, attempt = 0) {
   const url = `https://api.deezer.com/search?q=${encodeURIComponent(query)}&limit=${limit}&output=jsonp`;
   const data = await loadJsonp(url, ITUNES_FETCH_TIMEOUT_MS);
+  if (data?.error?.code === 4 && attempt < 2) {
+    // Deezer rate limit (50 req / 5s): back off and retry cleanly instead of failing.
+    await delay(1800 * (attempt + 1));
+    return searchDeezer(query, limit, attempt + 1);
+  }
   if (!data || !Array.isArray(data.data)) return [];
   // Map Deezer track shape to matcher's {trackName, artistName, collectionName, previewUrl, artworkUrl100, trackId, deezerId}
   return data.data.map((t) => ({
@@ -207,10 +212,10 @@ export function applyMatch(song, match) {
   return true;
 }
 
-// Resolve previews for all unresolved (or expired) songs with a small worker pool.
+// Resolve previews for all unresolved (or expired) songs with a quota-safe worker pool.
 // onProgress(done, total, resolvedCount) after each song; onEach(song)
 // after each success (for incremental save/render). Respects AbortSignal.
-export async function resolvePreviews(songs, { concurrency = 4, signal, onProgress, onEach } = {}) {
+export async function resolvePreviews(songs, { concurrency = 2, signal, onProgress, onEach } = {}) {
   const queue = songs.filter((s) => !isSafeMediaUrl(s.previewUrl) || isPreviewExpired(s.previewUrl));
   let cursor = 0;
   let resolved = 0;
@@ -228,7 +233,7 @@ export async function resolvePreviews(songs, { concurrency = 4, signal, onProgre
         onEach?.(song);
       }
       onProgress?.(Math.min(cursor, total), total, resolved);
-      await delay(120);
+      await delay(240);
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(1, total)) }, worker));

@@ -154,7 +154,7 @@ export function initAux(ctx) {
 
   function stop() {
     token += 1;
-    audio.pause();
+    fadeOutAndPause(audio, 110);
     updateUI();
   }
 
@@ -180,10 +180,38 @@ export function initAux(ctx) {
     ctx.toast("Scores reset");
   });
 
-  audio.addEventListener("playing", updateUI);
+  let errorRetriedId = null;
+  let errorSkipStreak = 0;
+
+  audio.addEventListener("playing", () => {
+    errorSkipStreak = 0;
+    updateUI();
+  });
   audio.addEventListener("pause", updateUI);
   audio.addEventListener("ended", () => {
     if (ctx.isActiveScreen("arena-aux") && currentSong && !revealed) reveal();
+  });
+  audio.addEventListener("error", async () => {
+    if (!ctx.isActiveScreen("arena-aux") || !currentSong || revealed) return;
+    const song = currentSong;
+    if (errorRetriedId !== song.id) {
+      errorRetriedId = song.id;
+      const myToken = token;
+      const ok = await refreshPreviewUrl(song);
+      if (myToken !== token || currentSong?.id !== song.id) return;
+      if (ok) {
+        ctx.save({ debounce: true });
+        audio.src = song.previewUrl;
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+        return;
+      }
+    }
+    if (errorSkipStreak < 3) {
+      errorSkipStreak += 1;
+      ctx.toast("Skipped dead clip");
+      nextTrack();
+    }
   });
 
   renderPlayers();

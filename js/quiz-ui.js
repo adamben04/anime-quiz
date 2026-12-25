@@ -320,7 +320,6 @@ export function initQuiz(ctx) {
     clearTicks();
     timer.pause(performance.now());
     fadeOutAndPause(audio, 110);
-    haptic(kind === "correct" ? [12, 35, 18] : 22);
     if (phase === "playing" || phase === "paused" || phase === "loading") {
       phase = "idle";
     }
@@ -331,17 +330,47 @@ export function initQuiz(ctx) {
     if (phase === "playing") audio.pause();
   }
 
-  audio.addEventListener("playing", onPlaying);
+  let errorRetriedId = null;
+  let errorSkipStreak = 0;
+
+  audio.addEventListener("playing", () => {
+    errorSkipStreak = 0;
+    onPlaying();
+  });
   audio.addEventListener("pause", onPause);
   audio.addEventListener("ended", () => {
     if (phase === "playing" || phase === "paused") { finishStats(false, 0); reveal("timeout", 0); }
   });
-  audio.addEventListener("error", () => {
-    if (phase === "loading" || phase === "playing") {
-      phase = "idle";
-      setStatus("Clip failed — tap PLAY");
-      updateControls();
+  audio.addEventListener("error", async () => {
+    if (!ctx.isActiveScreen("arena-quiz")) return;
+    if (phase !== "loading" && phase !== "playing") return;
+    const song = currentSong;
+    if (!song) return;
+    // Try refreshing the expiring Deezer URL once before skipping.
+    if (errorRetriedId !== song.id) {
+      errorRetriedId = song.id;
+      const myToken = roundToken;
+      setStatus("Refreshing clip…");
+      const ok = await refreshPreviewUrl(song);
+      if (myToken !== roundToken || currentSong?.id !== song.id) return;
+      if (ok) {
+        ctx.save({ debounce: true });
+        audio.src = song.previewUrl;
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+        return;
+      }
     }
+    // Auto-skip to a healthy track (capped so offline doesn't loop forever).
+    if (errorSkipStreak < 3) {
+      errorSkipStreak += 1;
+      ctx.toast("Skipped dead clip");
+      startRound();
+      return;
+    }
+    phase = "idle";
+    setStatus("Clip failed — tap PLAY");
+    updateControls();
   });
 
   refs.btnQuizToggle.addEventListener("click", togglePlay);

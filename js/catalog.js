@@ -575,6 +575,24 @@ const ENTRIES = [
   ["Fatima", "Kanako Ito", "Steins;Gate 0", "10s"],
   ["Dororo", "ASIAN KUNG-FU GENERATION", "Dororo", "10s"],
   ["White Noise", "Official HIGE DANdism", "Tokyo Revengers", "20s"],
+
+  // S-tier fan-favorite OP/ED/OSTs from user's top-rated shows
+  ["Aruarian Dance", "Nujabes", "Samurai Champloo", "00s"],
+  ["Von", "Yoko Kanno, Arnór Dan", "Terror in Resonance", "10s"],
+  ["Reimei", "Sayuri × MY FIRST STORY", "Golden Kamuy", "10s"],
+  ["Prayer X", "King Gnu", "Banana Fish", "10s"],
+  ["Matataku Hoshi no Shita de", "PornoGraffitti", "Magi", "10s"],
+  ["Hikari", "ViViD", "Magi", "10s"],
+  ["Samurai Heart (Some Like It Hot!!)", "SPYAIR", "Gintama", "10s"],
+  ["Shura", "DOES", "Gintama", "00s"],
+  ["Memories", "GRANRODEO", "Kuroko's Basketball", "10s"],
+  ["Call Me Call Me", "Steve Conte", "Cowboy Bebop", "00s"],
+  ["Space Lion", "Seatbelts", "Cowboy Bebop", "00s"],
+  ["Katachi", "Riko Azuna", "Made in Abyss", "20s"],
+  ["Gate of Steiner", "Takeshi Abo", "Steins;Gate", "10s"],
+  ["Continued Story", "Hitomi", "Code Geass", "00s"],
+  ["On the Frontline", "hitorie", "Mushoku Tensei", "20s"],
+  ["It's the Right Time", "Daichi Miura", "Parasyte", "10s"],
 ];
 
 const seen = new Set();

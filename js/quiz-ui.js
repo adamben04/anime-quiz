@@ -6,7 +6,7 @@ import {
   calculatePoints, pickQuizSong, buildChoices,
 } from "./quiz.js";
 import { formatTimer } from "./util.js";
-import { isPreviewExpired, refreshPreviewUrl } from "./api.js";
+import { isPreviewExpired, isSafeMediaUrl, refreshPreviewUrl } from "./api.js";
 import { setMediaSession, haptic, fadeOutAndPause, cancelFade } from "./ui.js";
 
 export function initQuiz(ctx) {
@@ -169,11 +169,16 @@ export function initQuiz(ctx) {
     setStatus("Listening…");
     updateControls();
 
-    if (isPreviewExpired(song.previewUrl)) {
+    if (!isSafeMediaUrl(song.previewUrl) || isPreviewExpired(song.previewUrl)) {
       setStatus("Loading clip…");
       await refreshPreviewUrl(song);
       if (token !== roundToken) return;
-      ctx.save();
+      ctx.save({ debounce: true });
+    }
+    if (!isSafeMediaUrl(song.previewUrl)) {
+      ctx.toast("Skipped unplayable clip");
+      startRound();
+      return;
     }
 
     cancelFade(audio);

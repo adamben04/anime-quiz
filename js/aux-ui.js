@@ -2,7 +2,7 @@
 // Designed for zero-reading, giant-button play with friends on aux.
 
 import { pickQuizSong } from "./quiz.js";
-import { isPreviewExpired, refreshPreviewUrl } from "./api.js";
+import { isPreviewExpired, isSafeMediaUrl, refreshPreviewUrl } from "./api.js";
 import { setMediaSession, haptic, fadeOutAndPause, cancelFade } from "./ui.js";
 
 export function initAux(ctx) {
@@ -100,11 +100,16 @@ export function initAux(ctx) {
     if (recentIds.length > maxRecent) recentIds.shift();
 
     updateUI();
-    if (isPreviewExpired(song.previewUrl)) {
+    if (!isSafeMediaUrl(song.previewUrl) || isPreviewExpired(song.previewUrl)) {
       refs.auxMysterySub.textContent = "Loading clip…";
       await refreshPreviewUrl(song);
       if (myToken !== token) return;
-      ctx.save();
+      ctx.save({ debounce: true });
+    }
+    if (!isSafeMediaUrl(song.previewUrl)) {
+      ctx.toast("Skipped unplayable clip");
+      nextTrack();
+      return;
     }
 
     cancelFade(audio);

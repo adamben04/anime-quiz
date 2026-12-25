@@ -71,7 +71,7 @@ export function initLibrary(ctx) {
   }
 
   function playableCountFn() {
-    return state.songs.filter((s) => isSafeMediaUrl(s.previewUrl)).length;
+    return state.songs.filter((s) => isSafeMediaUrl(s.previewUrl) || Boolean(s.deezerId)).length;
   }
 
   function filteredSongs() {

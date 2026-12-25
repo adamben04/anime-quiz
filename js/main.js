@@ -1,8 +1,9 @@
 // Entry point: state, refs, screen switching, safe persistence, bootstrap.
 
 import { loadState, saveState, flushSave, songById } from "./store.js";
-import { createSong, dedupeSongs, STARTER_SONGS, DEFAULT_PLAYLIST_URL } from "./songs.js";
+import { createSong, dedupeSongs, songKey, STARTER_SONGS, DEFAULT_PLAYLIST_URL } from "./songs.js";
 import { POPULAR_CATALOG } from "./catalog.js";
+import { DEEZER_INDEX } from "./deezer-index.js";
 import { isSafeMediaUrl } from "./api.js";
 import { initBracket } from "./bracket-ui.js";
 import { initQuiz } from "./quiz-ui.js";
@@ -142,7 +143,10 @@ const ctx = {
   eraFilter: () => state.settings.eraFilter || "all",
   playable: () => {
     const era = state.settings.eraFilter || "all";
-    return state.songs.filter((s) => isSafeMediaUrl(s.previewUrl) && (era === "all" || s.era === era));
+    return state.songs.filter((s) =>
+      (isSafeMediaUrl(s.previewUrl) || Boolean(s.deezerId)) &&
+      (era === "all" || s.era === era)
+    );
   },
   flash,
   toast,
@@ -239,8 +243,23 @@ function bootstrap() {
     bracketCtrl.syncBracket();
     bracketCtrl.render();
     libraryCtrl.render({ force: true });
-    libraryCtrl.resolveAll({ silent: true });
-  } else if (state.songs.some((s) => !isSafeMediaUrl(s.previewUrl))) {
+  }
+
+  // Hydrate permanent deezerId + static 500x500 album art for every matching song
+  // (0ms startup, zero search requests needed; preview MP3s resolve on-demand in ~60ms).
+  let hydrated = 0;
+  for (const s of state.songs) {
+    const entry = DEEZER_INDEX[songKey(s)];
+    if (!entry) continue;
+    const [dzId, coverUrl] = entry;
+    if (!s.deezerId && dzId) { s.deezerId = dzId; hydrated += 1; }
+    if (!s.trackId && dzId) { s.trackId = `dz:${dzId}`; }
+    if (!s.artworkUrl && coverUrl) { s.artworkUrl = coverUrl; hydrated += 1; }
+  }
+  if (hydrated > 0) saveState(state, { debounce: true });
+
+  // Only background-resolve songs that do NOT have a known deezerId yet (custom imports).
+  if (state.songs.some((s) => !s.deezerId && !isSafeMediaUrl(s.previewUrl))) {
     libraryCtrl.resolveAll({ silent: true });
   }
 

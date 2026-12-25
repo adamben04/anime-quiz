@@ -153,10 +153,26 @@ async function searchItunes(query, limit = 10) {
   return searchItunesInCountry(query, limit, "JP");
 }
 
-// Find a confident preview for one song. Tries Deezer JSONP first (fast,
-// zero CORS issues, huge anime catalog, native MP3 for iPhone/Safari),
-// then falls back to iTunes Search (US -> JP). Returns match object or null.
+// Find a confident preview for one song. Uses direct /track/:id (~60ms) when a
+// permanent deezerId is already indexed, then Deezer JSONP search, then iTunes.
 export async function findItunesMatch(song) {
+  // 0) Fast path: direct Deezer track lookup when permanent deezerId is known.
+  const dzId = song?.deezerId || (String(song?.trackId || "").startsWith("dz:") ? String(song.trackId).slice(3) : "");
+  if (typeof document !== "undefined" && dzId) {
+    const data = await loadJsonp(`https://api.deezer.com/track/${encodeURIComponent(dzId)}?output=jsonp`, ITUNES_FETCH_TIMEOUT_MS);
+    if (data?.preview && isSafeMediaUrl(data.preview)) {
+      return {
+        previewUrl: data.preview,
+        artworkUrl: data.album?.cover_big || song.artworkUrl || "",
+        trackId: `dz:${dzId}`,
+        deezerId: String(dzId),
+        artistName: data.artist?.name || "",
+        trackName: data.title || "",
+        score: 100,
+      };
+    }
+  }
+
   const queries = previewQueries(song);
 
   // 1) Deezer JSONP (browser only — Node tests don't have document)

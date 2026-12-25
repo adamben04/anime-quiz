@@ -52,7 +52,6 @@ const refs = {
   championArt: $("champion-art"),
   championPlayBtn: $("champion-play"),
   championAgainBtn: $("champion-again"),
-  pastChampsEl: $("past-champs"),
   // quiz
   quizScoreHud: $("quiz-score-hud"),
   quizStreakHud: $("quiz-streak-hud"),

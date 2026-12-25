@@ -145,30 +145,6 @@ export function initBracket(ctx) {
         refs.championArt.hidden = true;
       }
       refs.championPlayBtn.disabled = false;
-      if (refs.pastChampsEl) {
-        const recent = (state.champions || []).slice(-5).reverse();
-        if (recent.length > 0) {
-          const frag = document.createDocumentFragment();
-          const lbl = document.createElement("div");
-          lbl.className = "past-champs-label";
-          lbl.textContent = "PAST CHAMPS";
-          frag.appendChild(lbl);
-          for (const c of recent) {
-            const row = document.createElement("div");
-            row.className = "past-champ-row";
-            const t = document.createElement("span");
-            t.textContent = c.title;
-            const n = document.createElement("span");
-            n.textContent = `#${c.tournament || "?"}`;
-            row.append(t, n);
-            frag.appendChild(row);
-          }
-          refs.pastChampsEl.replaceChildren(frag);
-          refs.pastChampsEl.hidden = false;
-        } else {
-          refs.pastChampsEl.hidden = true;
-        }
-      }
       ctx.announce(`Champion: ${championSong.title}`);
       return;
     }

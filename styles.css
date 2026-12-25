@@ -937,7 +937,7 @@ textarea.field { padding: 10px 12px; resize: vertical; }
 /* Unused splash kept hidden cleanly */
 .splash-overlay { display: none; }
 
-/* Era cycle pill & Past Champions Hall of Fame */
+/* Era cycle pill */
 .era-pill {
   cursor: pointer;
   background: rgba(255, 255, 255, 0.08);
@@ -955,45 +955,6 @@ textarea.field { padding: 10px 12px; resize: vertical; }
   color: var(--aqua);
 }
 .era-pill:active { transform: scale(0.95); }
-
-.past-champs {
-  width: 100%;
-  margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  text-align: left;
-}
-.past-champs-label {
-  font-family: var(--font-display);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--muted);
-}
-.past-champ-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.past-champ-row span:first-child {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.past-champ-row span:last-child {
-  color: var(--amber);
-  font-family: var(--font-display);
-  font-size: 11px;
-  flex: 0 0 auto;
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }

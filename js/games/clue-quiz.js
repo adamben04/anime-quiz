@@ -2,8 +2,40 @@ import { SHOWS_DATA } from "../data/shows-data.js";
 
 const shuffle = (arr) => arr.slice().sort(() => Math.random() - 0.5);
 
-export function mountClueQuiz(container, { toast }) {
+// Split by grapheme cluster so ZWJ/VS16 emoji sequences stay intact.
+export function splitEmoji(str) {
+  const s = String(str || "");
+  if (typeof Intl !== "undefined" && Intl.Segmenter) {
+    return [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(s)]
+      .map((seg) => seg.segment)
+      .filter(Boolean);
+  }
+  return Array.from(s);
+}
+
+function clampAmount(count) {
+  const n = Math.floor(Number(count));
+  return Number.isFinite(n) ? Math.max(1, Math.min(3, n)) : 3;
+}
+
+export function emojiClue(str, count) {
+  return splitEmoji(str).slice(0, clampAmount(count)).join("");
+}
+
+export function wordClue(str, count) {
+  return String(str || "")
+    .split("·")
+    .map((w) => w.trim())
+    .filter(Boolean)
+    .slice(0, clampAmount(count))
+    .join(" · ");
+}
+
+export function mountClueQuiz(container, { toast, getStat, saveStat }) {
   let mode = "bad"; // "bad" | "emoji" | "words"
+  let clueAmount = [1, 2, 3].includes(Number(getStat?.("clueAmount", 3)))
+    ? Number(getStat("clueAmount", 3))
+    : 3;
   let score = 0;
   let streak = 0;
   let target = null;
@@ -30,7 +62,7 @@ export function mountClueQuiz(container, { toast }) {
 
     const seg = document.createElement("div");
     seg.className = "seg-row";
-    for (const [id, lbl] of [["bad", "Badly Explained"], ["emoji", "Emoji"], ["words", "3 Words"]]) {
+    for (const [id, lbl] of [["bad", "Badly Explained"], ["emoji", "Emoji"], ["words", "Words"]]) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "seg-btn"; b.textContent = lbl;
       b.setAttribute("aria-pressed", String(mode === id));
@@ -39,9 +71,29 @@ export function mountClueQuiz(container, { toast }) {
     }
     wrap.appendChild(seg);
 
+    if (mode !== "bad") {
+      const amountRow = document.createElement("div");
+      amountRow.className = "seg-row";
+      const amtLabel = document.createElement("span");
+      amtLabel.className = "seg-label";
+      amtLabel.textContent = "Show:";
+      amountRow.appendChild(amtLabel);
+      for (const n of [1, 2, 3]) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "seg-btn"; b.textContent = String(n);
+        b.setAttribute("aria-pressed", String(clueAmount === n));
+        b.setAttribute("aria-label", `Show ${n} clue${n === 1 ? "" : "s"}`);
+        b.onclick = () => { clueAmount = n; saveStat?.("clueAmount", n); render(); };
+        amountRow.appendChild(b);
+      }
+      wrap.appendChild(amountRow);
+    }
+
     const clueBox = document.createElement("div");
     clueBox.className = "g-prompt";
-    const clue = mode === "bad" ? target.badSummary : (mode === "emoji" ? target.emoji : target.threeWords);
+    const clue = mode === "bad"
+      ? target.badSummary
+      : (mode === "emoji" ? emojiClue(target.emoji, clueAmount) : wordClue(target.threeWords, clueAmount));
     clueBox.innerHTML = `<div class="g-kicker">GUESS THE ANIME</div><div class="g-clue${mode === "emoji" ? " is-emoji" : ""}"></div>`;
     clueBox.querySelector(".g-clue").textContent = clue;
     wrap.appendChild(clueBox);

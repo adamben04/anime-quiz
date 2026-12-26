@@ -1352,6 +1352,7 @@ html[data-theme="light"] .rank-slot-anime { color: #be123c; }
   font-family: var(--font-display); font-size: 12px; font-weight: 700; cursor: pointer;
 }
 .seg-btn[aria-pressed="true"] { background: var(--surface-strong); border-color: var(--border-strong); color: var(--text); }
+.seg-label { align-self: center; font-size: 12px; font-weight: 700; color: var(--muted); padding-right: 2px; }
 
 .fighter-card {
   position: relative; padding: 18px 16px; border-radius: 16px;

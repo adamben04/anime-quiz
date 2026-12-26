@@ -6,6 +6,7 @@ import { FIGHTERS } from "../js/data/fighters.js";
 import { CONNECTIONS_BOARDS } from "../js/data/connections.js";
 import { pickPowerscaleMatch } from "../js/games/powerscale.js";
 import { compareGuess } from "../js/games/anidle.js";
+import { emojiClue, wordClue, splitEmoji } from "../js/games/clue-quiz.js";
 import { buildImpostorRound } from "../js/games/impostor.js";
 
 test("SHOWS_DATA has 64 unique shows with complete game metadata and https posters", () => {
@@ -78,6 +79,20 @@ test("SHOWS_DATA statuses match AniList-verified airing state (Dec 2026)", () =>
     assert.equal(byName(n).status, "Finished", `${n} should be Finished (no season airing)`);
   }
   assert.equal(byName("One Piece").status, "Airing"); // weekly ongoing
+});
+
+test("clue-quiz emoji/word amounts slice 1-3 clues with grapheme-safe emoji", () => {
+  // ZWJ/VS16 sequences must stay intact when slicing to 1 emoji.
+  assert.deepEqual(splitEmoji("🏴‍☠️🍖👒"), ["🏴‍☠️", "🍖", "👒"]);
+  assert.equal(emojiClue("🏴‍☠️🍖👒", 1), "🏴‍☠️");
+  assert.equal(emojiClue("🏴‍☠️🍖👒", 2), "🏴‍☠️🍖");
+  assert.equal(emojiClue("🏴‍☠️🍖👒", 3), "🏴‍☠️🍖👒");
+  assert.equal(wordClue("Rubber · Pirates · Treasure", 1), "Rubber");
+  assert.equal(wordClue("Rubber · Pirates · Treasure", 2), "Rubber · Pirates");
+  assert.equal(wordClue("Rubber · Pirates · Treasure", 3), "Rubber · Pirates · Treasure");
+  // Out-of-range counts clamp to 1..3.
+  assert.equal(emojiClue("🍖👒", 99), "🍖👒");
+  assert.equal(wordClue("A · B", 0), "A");
 });
 
 test("buildImpostorRound returns 4 unique shows with 1 valid impostor", () => {

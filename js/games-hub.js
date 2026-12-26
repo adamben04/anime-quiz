@@ -36,7 +36,7 @@ const SECTIONS = [
       { id: "higher-lower", name: "Higher / Lower", sub: "MAL score, pop, episodes, year" },
       { id: "anidle", name: "Anidle", sub: "6-clue anime Wordle" },
       { id: "poster-quiz", name: "Poster Reveal", sub: "Zoomed-in or blurred" },
-      { id: "clue-quiz", name: "Clue Quiz", sub: "Badly explained · Emoji · 3 Words" },
+      { id: "clue-quiz", name: "Clue Quiz", sub: "Badly explained · Emoji · Words (1–3 clues)" },
       { id: "impostor", name: "Impostor", sub: "Find the odd one out" },
       { id: "connections", name: "Connections", sub: "4×4 hidden categories" },
       { id: "akinator", name: "Reverse Akinator", sub: "5 clues, hard → easy" },

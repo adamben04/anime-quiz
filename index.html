@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://api.deezer.com https://itunes.apple.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; media-src 'self' https://*.dzcdn.net https://*.itunes.apple.com; img-src 'self' data: https://*.dzcdn.net https://*.mzstatic.com https://s4.anilist.co https://media.kitsu.app; connect-src 'self' https://api.deezer.com https://itunes.apple.com https://music.apple.com https://r.jina.ai https://*.workers.dev https://*.dzcdn.net https://*.itunes.apple.com https://s4.anilist.co https://media.kitsu.app; object-src 'none'; base-uri 'self'">
 <title>Anime Aux</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml">
@@ -22,10 +23,6 @@
 <body>
 
 <div class="main-viewport">
-  <div id="action-splash" class="splash-overlay" aria-hidden="true">
-    <div id="splash-title" class="splash-text"></div>
-    <div id="splash-sub" class="splash-sub"></div>
-  </div>
   <div id="sr-announce" class="sr-only" role="status" aria-live="polite"></div>
 
   <main class="screen-deck">
@@ -110,6 +107,7 @@
           <span class="top-pill accent" id="quiz-streak-hud">🔥 0</span>
           <button type="button" class="top-pill era-pill" id="quiz-era-btn" title="Filter era">ALL</button>
           <button type="button" class="top-pill peak-pill" id="quiz-peak-btn" aria-pressed="false" title="Top mainstream hits only">PEAK</button>
+          <button type="button" class="top-pill blind-pill" id="quiz-rand-btn" aria-pressed="false" title="Random clip offset (1.5x points)">RAND</button>
         </div>
         <span class="top-pill" id="quiz-round-hud"></span>
       </header>

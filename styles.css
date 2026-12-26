@@ -1061,9 +1061,6 @@ textarea.field { padding: 10px 12px; resize: vertical; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* Unused splash kept hidden cleanly */
-.splash-overlay { display: none; }
-
 /* Era cycle pill */
 .era-pill {
   cursor: pointer;

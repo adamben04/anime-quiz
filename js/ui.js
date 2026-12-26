@@ -1,17 +1,4 @@
-// Shared UI primitives: splash flash + toast. DOM only via passed elements.
-
-export function createFlash(overlayEl, titleEl, subEl) {
-  let hideTimer = null;
-  let showTimer = null;
-  return function flash(title, sub = "") {
-    clearTimeout(hideTimer);
-    clearTimeout(showTimer);
-    titleEl.textContent = title;
-    subEl.textContent = sub;
-    overlayEl.classList.add("trigger-flash");
-    hideTimer = setTimeout(() => overlayEl.classList.remove("trigger-flash"), 700);
-  };
-}
+// Shared UI primitives: toast, confirm, MediaSession, haptics, fade, wake lock.
 
 export function createToast(toastEl) {
   let hideTimer = null;

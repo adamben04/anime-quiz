@@ -6,6 +6,7 @@
   "description": "Endless anime-song bracket + name-that-tune quiz. Zero-build static site.",
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
+    "build": "node scripts/build.mjs",
     "check": "node -e \"import('node:fs').then(async fs=>{const {execFileSync}=await import('node:child_process');const files=[...fs.readdirSync('js').filter(f=>f.endsWith('.js')).map(f=>'js/'+f),'service-worker.js','cloudflare-worker.js'].filter(f=>fs.existsSync(f));for(const f of files)execFileSync(process.execPath,['--check',f],{stdio:'inherit'});console.log('Syntax OK:',files.length,'files');})\""
   }
 }

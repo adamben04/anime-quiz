@@ -10,7 +10,7 @@ import { initQuiz } from "./quiz-ui.js";
 import { initRank } from "./rank-ui.js";
 import { initAux } from "./aux-ui.js";
 import { initLibrary } from "./library-ui.js";
-import { createFlash, createToast, withViewTransition, createWakeLock, handleTwoStep } from "./ui.js";
+import { createToast, withViewTransition, createWakeLock, handleTwoStep } from "./ui.js";
 import { poolFor } from "./pool.js";
 import { startTimer, endTimer, getAllStats } from "./perf.js";
 
@@ -27,9 +27,6 @@ const refs = {
   // shared
   previewAudio: $("preview-audio"),
   quizAudio: $("quiz-audio"),
-  splashOverlay: $("action-splash"),
-  splashTitle: $("splash-title"),
-  splashSub: $("splash-sub"),
   toastEl: $("toast"),
   announceEl: $("sr-announce"),
   // bracket
@@ -66,6 +63,7 @@ const refs = {
   quizStreakHud: $("quiz-streak-hud"),
   quizEraBtn: $("quiz-era-btn"),
   quizPeakBtn: $("quiz-peak-btn"),
+  quizRandBtn: $("quiz-rand-btn"),
   quizRoundHud: $("quiz-round-hud"),
   quizTimerWrap: $("quiz-timer-wrap"),
   quizTimerDigits: $("live-quiz-digits"),
@@ -150,7 +148,6 @@ const refs = {
   btnAddCatalogVisible: $("btn-add-catalog-visible"),
 };
 
-const flash = createFlash(refs.splashOverlay, refs.splashTitle, refs.splashSub);
 const toast = createToast(refs.toastEl);
 const wakeLock = createWakeLock();
 
@@ -173,7 +170,6 @@ const ctx = {
     isPlayable: (s) => isSafeMediaUrl(s.previewUrl) || Boolean(s.deezerId),
   }),
   isPeakMode: () => Boolean(state.settings.peakOnly),
-  flash,
   toast,
   announce: (text) => { if (refs.announceEl) refs.announceEl.textContent = text; },
   isActiveScreen: (id) => state.activeScreen === id,
@@ -397,6 +393,20 @@ function bootstrap() {
   });
   syncEraButtons();
   syncPeakButtons();
+
+  function syncRandButton() {
+    const on = Boolean(state.settings.randomClipOffset);
+    if (!refs.quizRandBtn) return;
+    refs.quizRandBtn.setAttribute("aria-pressed", String(on));
+    refs.quizRandBtn.classList.toggle("is-blind-on", on);
+  }
+  refs.quizRandBtn?.addEventListener("click", () => {
+    state.settings.randomClipOffset = !state.settings.randomClipOffset;
+    saveState(state, { scope: "meta" });
+    syncRandButton();
+    toast(state.settings.randomClipOffset ? "RAND offset ON (1.5× points!)" : "RAND offset OFF");
+  });
+  syncRandButton();
 
   function syncBlindButton() {
     const on = Boolean(state.settings.blindBracket);

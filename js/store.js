@@ -1,7 +1,9 @@
 // Persistence: songs + settings + quiz stats + bracket + champions,
 // in one versioned envelope. Migrates the legacy v2 bare-array key.
 
-import { dedupeSongs, createSong } from "./songs.js";
+import { dedupeSongs, createSong, songKey, STARTER_SONGS } from "./songs.js";
+import { POPULAR_CATALOG } from "./catalog.js";
+import { DEEZER_INDEX } from "./deezer-index.js";
 import { deserializeBracket, rehydrateBracket } from "./bracket.js";
 
 export const STORAGE_KEY_V3 = "anime-music-arena.v3";
@@ -10,15 +12,113 @@ export const KEY_SONGS = "anime-music-arena.v4.songs";
 export const KEY_BRACKET = "anime-music-arena.v4.bracket";
 export const KEY_META = "anime-music-arena.v4.meta";
 
+// Build read-only base catalog lookup once for compact delta storage (v5 format).
+let baseCatalogCache = null;
+function getBaseCatalog() {
+  if (baseCatalogCache) return baseCatalogCache;
+  const merged = dedupeSongs([
+    ...STARTER_SONGS.map((s) => createSong(s)),
+    ...POPULAR_CATALOG.map((e) => createSong({
+      title: e.title, artist: e.artist, anime: e.anime, era: e.era, source: "catalog",
+    })),
+  ]);
+  const byKey = new Map();
+  for (const s of merged) {
+    const k = songKey(s);
+    const entry = DEEZER_INDEX[k];
+    if (entry && entry[0]) {
+      s.deezerId = entry[0];
+      s.trackId = `dz:${entry[0]}`;
+      if (entry[1]) s.artworkUrl = entry[1];
+      s.rank = Number(entry[2]) || 0;
+    }
+    byKey.set(k, s);
+  }
+  baseCatalogCache = { list: merged, byKey };
+  return baseCatalogCache;
+}
+
+export function compactSongsForStorage(songs) {
+  if (!Array.isArray(songs) || songs.length === 0) return [];
+  const { byKey } = getBaseCatalog();
+  const presentKeys = new Set();
+  const custom = [];
+  const deltas = {};
+  for (const s of songs) {
+    const k = songKey(s);
+    const base = byKey.get(k);
+    if (!base) {
+      custom.push(s);
+      continue;
+    }
+    presentKeys.add(k);
+    const d = {};
+    if (s.id && s.id !== base.id) d.id = s.id;
+    if (s.wins) d.w = s.wins;
+    if (s.quizSeen) d.qs = s.quizSeen;
+    if (s.quizCorrect) d.qc = s.quizCorrect;
+    if (s.previewUrl && s.previewUrl !== base.previewUrl) d.p = s.previewUrl;
+    if (s.artworkUrl && s.artworkUrl !== base.artworkUrl) d.a = s.artworkUrl;
+    if (s.trackId && s.trackId !== base.trackId) d.t = s.trackId;
+    if (s.deezerId && s.deezerId !== base.deezerId) d.d = s.deezerId;
+    if (s.rank && s.rank !== base.rank) d.r = s.rank;
+    if (s.matchScore != null && s.matchScore !== base.matchScore) d.ms = s.matchScore;
+    if (Object.keys(d).length > 0) deltas[k] = d;
+  }
+  const deleted = [];
+  for (const k of byKey.keys()) {
+    if (!presentKeys.has(k)) deleted.push(k);
+  }
+  return { v: 5, custom, deltas, deleted };
+}
+
+export function expandStoredSongs(parsed) {
+  if (Array.isArray(parsed)) {
+    return dedupeSongs(parsed.map((s) => createSong(s)));
+  }
+  if (parsed && parsed.v === 5 && typeof parsed === "object") {
+    const { list, byKey } = getBaseCatalog();
+    const deleted = new Set(Array.isArray(parsed.deleted) ? parsed.deleted : []);
+    const deltas = parsed.deltas && typeof parsed.deltas === "object" ? parsed.deltas : {};
+    const out = [];
+    for (const base of list) {
+      const k = songKey(base);
+      if (deleted.has(k)) continue;
+      const d = deltas[k];
+      if (!d) {
+        out.push({ ...base });
+        continue;
+      }
+      out.push(createSong({
+        ...base,
+        id: d.id || base.id,
+        wins: d.w ?? base.wins,
+        quizSeen: d.qs ?? base.quizSeen,
+        quizCorrect: d.qc ?? base.quizCorrect,
+        previewUrl: d.p ?? base.previewUrl,
+        artworkUrl: d.a ?? base.artworkUrl,
+        trackId: d.t ?? base.trackId,
+        deezerId: d.d ?? base.deezerId,
+        rank: d.r ?? base.rank,
+        matchScore: d.ms ?? base.matchScore,
+      }));
+    }
+    if (Array.isArray(parsed.custom)) {
+      for (const c of parsed.custom) out.push(createSong(c));
+    }
+    return dedupeSongs(out);
+  }
+  return null;
+}
+
 export function defaultSettings() {
   return {
-    quizMode: "choice",
     workerUrl: "",
-    quizStartAt: 0,
     bracketSize: 32,
     eraFilter: "all",
     peakOnly: true,
     blindBracket: false,
+    randomClipOffset: false,
     theme: "dark",
   };
 }
@@ -105,20 +205,21 @@ export function loadState() {
     const parsedSongs = rawSongs !== null ? safeParse(rawSongs) : [];
     const parsedMeta = rawMeta !== null ? safeParse(rawMeta) : {};
     const parsedBracket = rawBracket !== null ? safeParse(rawBracket) : null;
-    const songsCorrupt = rawSongs !== null && !Array.isArray(parsedSongs);
+    const expanded = rawSongs !== null ? expandStoredSongs(parsedSongs) : [];
+    const songsCorrupt = rawSongs !== null && expanded === null;
     const metaCorrupt = rawMeta !== null && (!parsedMeta || typeof parsedMeta !== "object");
 
     if (songsCorrupt || metaCorrupt) {
       if (songsCorrupt) state.corruptBackupKey = backupCorrupt(KEY_SONGS, rawSongs);
       if (metaCorrupt) state.corruptBackupKey = state.corruptBackupKey || backupCorrupt(KEY_META, rawMeta);
       // Fall through to v3 if v4 songs are unparseable.
-      if (!songsCorrupt && Array.isArray(parsedSongs)) {
-        state.songs = dedupeSongs(parsedSongs.map((s) => createSong(s)));
+      if (!songsCorrupt && Array.isArray(expanded)) {
+        state.songs = expanded;
         state.bracket = rehydrateBracket(deserializeBracket(parsedBracket || null), state.songs.map((s) => s.id));
         return state;
       }
     } else {
-      state.songs = dedupeSongs(parsedSongs.map((s) => createSong(s)));
+      state.songs = expanded || [];
       state.settings = { ...defaultSettings(), ...(parsedMeta.settings || {}) };
       if (state.settings.bracketSize > 256) state.settings.bracketSize = 256;
       state.quizStats = { ...defaultQuizStats(), ...(parsedMeta.quizStats || {}) };
@@ -173,19 +274,6 @@ export function loadState() {
   return state;
 }
 
-export function serializeState(state) {
-  return JSON.stringify({
-    version: 3,
-    savedAt: Date.now(),
-    songs: state.songs,
-    settings: state.settings,
-    quizStats: state.quizStats,
-    players: state.players,
-    bracket: state.bracket,
-    champions: state.champions,
-  });
-}
-
 let saveTimer = null;
 let pendingState = null;
 const dirtyScopes = new Set();
@@ -201,7 +289,7 @@ export function flushSave() {
   for (const t of targets) {
     try {
       if (t === "songs") {
-        localStorage.setItem(KEY_SONGS, JSON.stringify(s.songs));
+        localStorage.setItem(KEY_SONGS, JSON.stringify(compactSongsForStorage(s.songs)));
       } else if (t === "bracket") {
         localStorage.setItem(KEY_BRACKET, JSON.stringify(s.bracket));
       } else if (t === "meta") {

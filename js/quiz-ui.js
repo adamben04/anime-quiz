@@ -9,6 +9,7 @@ import { formatTimer } from "./util.js";
 import { isPreviewExpired, isSafeMediaUrl, refreshPreviewUrl } from "./api.js";
 import { setMediaSession, clearMediaSession, haptic, fadeOutAndPause, cancelFade } from "./ui.js";
 import { startTimer, endTimer } from "./perf.js";
+import { createAudioEngine, computeRandomOffset } from "./audio-engine.js";
 
 export function initQuiz(ctx) {
   const { state, refs } = ctx;
@@ -23,8 +24,9 @@ export function initQuiz(ctx) {
   let roundToken = 0;
   let preloadedSong = null;
   let preloadingId = null;
-  let preloadAudio = typeof Audio !== "undefined" ? new Audio() : null;
-  if (preloadAudio) preloadAudio.preload = "auto";
+  const standbyAudio = typeof Audio !== "undefined" ? new Audio() : null;
+  if (standbyAudio) standbyAudio.preload = "auto";
+  const engine = createAudioEngine(audio, standbyAudio);
   const timer = new RoundTimer();
 
   function isFreshClip(s) {
@@ -38,12 +40,7 @@ export function initQuiz(ctx) {
       img.src = song.artworkUrl;
       img.decode?.().catch(() => {});
     }
-    if (preloadAudio && isFreshClip(song) && preloadAudio.src !== song.previewUrl) {
-      try {
-        preloadAudio.src = song.previewUrl;
-        preloadAudio.load();
-      } catch { /* ignore */ }
-    }
+    if (isFreshClip(song)) engine.preload(song.previewUrl);
   }
 
   function preloadNext(pool) {
@@ -283,7 +280,12 @@ export function initQuiz(ctx) {
 
     cancelFade(audio);
     audio.src = song.previewUrl;
-    audio.currentTime = 0;
+    const isRand = Boolean(state.settings.randomClipOffset);
+    if (isRand) {
+      engine.seekWhenReady(audio, computeRandomOffset(30, 15, 3));
+    } else {
+      audio.currentTime = 0;
+    }
     setMediaSession({
       title: "Mystery Track",
       artist: "Anime Aux Quiz",
@@ -396,7 +398,8 @@ export function initQuiz(ctx) {
     const elapsed = timer.elapsed(performance.now());
     const picked = choices.options[index];
     const correct = picked && picked.id === currentSong.id;
-    const points = correct ? calculatePoints(elapsed, stats.streak) : 0;
+    const basePoints = correct ? calculatePoints(elapsed, stats.streak) : 0;
+    const points = correct && state.settings.randomClipOffset ? Math.round(basePoints * 1.5) : basePoints;
     finishStats(correct, points);
     reveal(correct ? "correct" : "wrong", points);
   }

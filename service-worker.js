@@ -1,6 +1,6 @@
 // Bump CACHE_VERSION whenever precached assets change. The app shell is
 // versioned here only (no ?v= query strings to drift out of sync).
-const CACHE_VERSION = "v64";
+const CACHE_VERSION = "v65";
 const STATIC_CACHE = `anime-music-arena-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `anime-music-arena-runtime-${CACHE_VERSION}`;
 // Persistent audio cache survives app shell version bumps so Road Trip Packs stay offline.
@@ -16,6 +16,7 @@ const APP_SHELL = [
   "./js/util.js",
   "./js/perf.js",
   "./js/pool.js",
+  "./js/audio-engine.js",
   "./js/songs.js",
   "./js/catalog.js",
   "./js/deezer-index.js",

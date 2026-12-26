@@ -379,6 +379,7 @@ export function initQuiz(ctx) {
   }
 
   function finishStats(correct, points) {
+    if (phase === "revealed") return;
     stats.total += 1;
     if (correct) {
       stats.correct += 1;
@@ -440,6 +441,7 @@ export function initQuiz(ctx) {
       artist: song.artist || "",
       album: song.anime || "Anime Aux Quiz",
       artworkUrl: song.artworkUrl || "",
+      playbackState: "paused",
       onNext: () => startRound(),
     });
     refs.revealPoints.textContent = isCorrect

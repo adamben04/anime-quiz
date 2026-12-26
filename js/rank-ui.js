@@ -57,10 +57,11 @@ export function initRank(ctx) {
   function renderSlots() {
     if (!refs.rankSlots) return;
     const done = slots.filter(Boolean).length;
+    const finished = !currentSong && done > 0;
     if (refs.rankProgressHud) {
-      refs.rankProgressHud.textContent = done >= TOTAL_SLOTS ? "DONE" : `${done + 1} / ${TOTAL_SLOTS}`;
+      refs.rankProgressHud.textContent = finished ? "DONE" : `${done + 1} / ${TOTAL_SLOTS}`;
     }
-    if (refs.rankDoneActions) refs.rankDoneActions.hidden = done < TOTAL_SLOTS;
+    if (refs.rankDoneActions) refs.rankDoneActions.hidden = !finished;
 
     const frag = document.createDocumentFragment();
     slots.forEach((song, idx) => {

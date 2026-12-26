@@ -3,10 +3,13 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Endless anime-song bracket + name-that-tune quiz. Zero-build static site.",
+  "description": "Endless anime-song bracket, quiz, and party games suite. Pure ES modules locally; esbuild bundle in CI.",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node --test",
     "build": "node scripts/build.mjs",
-    "check": "node -e \"import('node:fs').then(async fs=>{const {execFileSync}=await import('node:child_process');const files=[...fs.readdirSync('js').filter(f=>f.endsWith('.js')).map(f=>'js/'+f),'service-worker.js','cloudflare-worker.js'].filter(f=>fs.existsSync(f));for(const f of files)execFileSync(process.execPath,['--check',f],{stdio:'inherit'});console.log('Syntax OK:',files.length,'files');})\""
+    "check": "node -e \"import('node:fs').then(async fs=>{const path=await import('node:path');const {execFileSync}=await import('node:child_process');const walk=(d)=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):e.name.endsWith('.js')?[path.join(d,e.name)]:[]);const files=[...walk('js'),'service-worker.js','cloudflare-worker.js'].filter(f=>fs.existsSync(f));for(const f of files)execFileSync(process.execPath,['--check',f],{stdio:'inherit'});console.log('Syntax OK:',files.length,'files');})\""
   }
 }

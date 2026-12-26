@@ -1,10 +1,12 @@
 // Bump CACHE_VERSION whenever precached assets change. The app shell is
 // versioned here only (no ?v= query strings to drift out of sync).
-const CACHE_VERSION = "v76";
+const CACHE_VERSION = "v77";
 const STATIC_CACHE = `anime-music-arena-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `anime-music-arena-runtime-${CACHE_VERSION}`;
+const NAV_CACHE = `anime-music-arena-nav-${CACHE_VERSION}`;
 // Persistent audio cache survives app shell version bumps so Road Trip Packs stay offline.
 const AUDIO_CACHE = "ama-audio-v1";
+const AUDIO_CACHE_MAX = 200;
 
 const APP_SHELL = [
   "./",
@@ -55,16 +57,20 @@ const APP_SHELL = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) =>
-      Promise.all(APP_SHELL.map((url) =>
-        fetch(url, { cache: "reload" }).then((resp) => {
-          if (!resp.ok) throw new Error(`Precache failed for ${url}: ${resp.status}`);
-          return cache.put(url, resp);
-        })
-      ))
-    )
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(STATIC_CACHE);
+    const results = await Promise.allSettled(
+      APP_SHELL.map(async (url) => {
+        const resp = await fetch(url, { cache: "reload" });
+        if (!resp.ok) throw new Error(`Precache ${resp.status}: ${url}`);
+        await cache.put(url, resp);
+        return url;
+      })
+    );
+    const failed = results.filter((r) => r.status === "rejected");
+    const criticalFailed = failed.some((r) => /\/(?:$|index\.html|app-[^/]+\.(?:js|css))/.test(String(r.reason)));
+    if (criticalFailed) throw new Error("Critical app shell precache failed");
+  })());
   self.skipWaiting();
 });
 
@@ -72,7 +78,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(
-      keys.filter((k) => ![STATIC_CACHE, RUNTIME_CACHE, AUDIO_CACHE].includes(k)).map((k) => caches.delete(k))
+      keys.filter((k) => ![STATIC_CACHE, RUNTIME_CACHE, NAV_CACHE, AUDIO_CACHE].includes(k)).map((k) => caches.delete(k))
     );
     await self.clients.claim();
   })());
@@ -111,7 +117,12 @@ async function cacheFirstAudio(request) {
   try {
     const resp = await fetch(request);
     if (resp && resp.ok && !request.headers.get("range")) {
-      cache.put(stableKey, resp.clone()).catch(() => {});
+      cache.put(stableKey, resp.clone()).then(async () => {
+        const keys = await cache.keys();
+        if (keys.length > AUDIO_CACHE_MAX) {
+          await Promise.all(keys.slice(0, keys.length - AUDIO_CACHE_MAX).map((k) => cache.delete(k)));
+        }
+      }).catch(() => {});
     }
     return resp;
   } catch {
@@ -122,7 +133,7 @@ async function cacheFirstAudio(request) {
 async function handleNavigate(request) {
   const network = fetch(request).then(async (response) => {
     if (response.ok) {
-      const cache = await caches.open(RUNTIME_CACHE);
+      const cache = await caches.open(NAV_CACHE);
       cache.put(request, response.clone());
     }
     return response;

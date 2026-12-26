@@ -79,7 +79,7 @@ export function mountPowerscale(container, { mode = "scale", toast }) {
         <span class="fighter-role">${f.role.toUpperCase()}</span>
         <span class="fighter-name"></span>
         <span class="fighter-meta"></span>
-        <span class="fighter-votes">${votes[side] ? `${votes[side]} vote${votes[side] === 1 ? "" : "s"} (${side === "left" ? leftPct : 100 - leftPct}%)` : "Tap to vote"}</span>
+        <span class="fighter-votes">${votes[side] ? `${votes[side]} pick${votes[side] === 1 ? "" : "s"} (${side === "left" ? leftPct : 100 - leftPct}% of group)` : "Tap to vote"}</span>
       `;
       b.querySelector(".fighter-name").textContent = f.name;
       b.querySelector(".fighter-meta").textContent = `${f.anime} · ${f.form}`;
@@ -123,7 +123,7 @@ export function mountPowerscale(container, { mode = "scale", toast }) {
     const rollMod = document.createElement("button");
     rollMod.type = "button";
     rollMod.className = "action-btn secondary";
-    rollMod.textContent = mode === "mcv" ? "New Scenario" : "New Rule";
+    rollMod.textContent = mode === "mcv" ? "New Scenario" : "New Twist";
     rollMod.onclick = () => {
       if (cur.mode === "mcv") { cur.prompt = pick(MC_VILLAIN_SCENARIOS); cur.twist = pick(COMBAT_MODIFIERS); }
       else cur.prompt = cur.tier === "iq" ? pick(IQ_PROMPTS) : pick(COMBAT_MODIFIERS);

@@ -94,10 +94,12 @@ export function mountHigherLower(container, { saveStat, getStat, toast }) {
       if (revealed) {
         const isWin = idx === winIdx;
         const isPickedWrong = pickedSide === idx && !isWin;
+        btn.disabled = true;
         btn.classList.add(isWin ? "is-winner" : (isPickedWrong ? "is-loser" : "is-dim"));
+        const loseText = metric.lowerWins ? "NEWER" : "LOWER";
         badge = isWin
           ? `<span class="g-result-badge is-win">✓ WINNER</span>`
-          : `<span class="g-result-badge is-lose">${isPickedWrong ? "✗ YOUR PICK" : "LOWER"}</span>`;
+          : `<span class="g-result-badge is-lose">${isPickedWrong ? "✗ YOUR PICK" : loseText}</span>`;
       }
       btn.innerHTML = `
         <img class="card-art" src="${s.img}" alt="" referrerpolicy="no-referrer">

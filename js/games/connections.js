@@ -69,10 +69,12 @@ export function mountConnections(container, { toast }) {
         const b = document.createElement("button");
         b.type = "button";
         b.className = `conn-tile${selected.has(t.item) ? " is-selected" : ""}`;
+        b.setAttribute("aria-pressed", String(selected.has(t.item)));
         b.textContent = t.item;
         b.onclick = () => {
           if (selected.has(t.item)) selected.delete(t.item);
           else if (selected.size < 4) selected.add(t.item);
+          else toast("Max 4 selected — tap one to deselect");
           render();
         };
         grid.appendChild(b);

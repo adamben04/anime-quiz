@@ -51,7 +51,15 @@ export function mountImpostor(container, { toast }) {
   let round = null;
   let picked = null;
 
-  function next() { round = buildImpostorRound(); picked = null; render(); }
+  function next() {
+    round = buildImpostorRound();
+    picked = null;
+    if (!round) {
+      container.innerHTML = `<div class="game-panel"><p class="list-summary">Couldn't build round — tap Retry.</p></div>`;
+      return;
+    }
+    render();
+  }
 
   function render() {
     container.innerHTML = "";
@@ -65,7 +73,7 @@ export function mountImpostor(container, { toast }) {
 
     const prompt = document.createElement("div");
     prompt.className = "g-prompt";
-    prompt.innerHTML = `<div class="g-kicker">FIND THE IMPOSTOR</div><div class="g-prompt-text">${picked ? round.ruleLabel : "3 share a trait (genre, era, length, or source). Tap the fake."}</div>`;
+    prompt.innerHTML = `<div class="g-kicker">FIND THE IMPOSTOR</div><div class="g-prompt-text">${picked ? round.ruleLabel : "3 share a trait (genre, era, length, source, or status). Tap the fake."}</div>`;
     wrap.appendChild(prompt);
 
     const grid = document.createElement("div");

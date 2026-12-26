@@ -77,6 +77,7 @@ export function initGamesHub(ctx) {
       try { activeHandle.destroy(); } catch { /* ignore */ }
     }
     activeHandle = null;
+    stageEl.innerHTML = "";
     refs.quizAudio.pause();
   }
 
@@ -120,7 +121,14 @@ export function initGamesHub(ctx) {
       mcv: () => mountPowerscale(stageEl, { ...gameCtx, mode: "mcv" }),
     };
     const fn = mounts[id];
-    if (fn) activeHandle = fn() || null;
+    if (fn) {
+      try {
+        activeHandle = fn() || null;
+      } catch {
+        ctx.toast("Couldn't open game — try again");
+        showHub();
+      }
+    }
   }
 
   function renderHub() {

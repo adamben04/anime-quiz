@@ -31,7 +31,7 @@ export function initBracket(ctx) {
         if (!m) return;
         const ok = applyMatch(song, m);
         if (!ok) return;
-        ctx.save({ debounce: true });
+        ctx.save({ scope: "songs", debounce: true });
         const cur = currentMatch(state.bracket);
         if (cur && (cur.leftId === song.id || cur.rightId === song.id) && song.artworkUrl && !state.settings.blindBracket) {
           artEl.src = song.artworkUrl;
@@ -70,9 +70,7 @@ export function initBracket(ctx) {
   }
 
   function bracketPoolIds() {
-    const playable = ctx.playable();
-    const source = playable.length >= 2 ? playable : state.songs;
-    return source.map((s) => s.id);
+    return ctx.playable().map((s) => s.id);
   }
 
   function syncBracket() {
@@ -162,6 +160,7 @@ export function initBracket(ctx) {
     if (!b || b.phase === "empty") {
       refs.bracketRoundHud.textContent = "ADD SONGS";
       refs.bracketMatchHud.textContent = "NEED 2+";
+      if (refs.bracketRoundBar) refs.bracketRoundBar.style.width = "0%";
       setCard(refs.leftPanel, refs.leftVote, refs.leftArt, refs.leftWins, null, "ADD SONGS", "Tap SONGS below");
       setCard(refs.rightPanel, refs.rightVote, refs.rightArt, refs.rightWins, null, "TO START", "Pick a pack");
       refs.undoBtn.disabled = true;
@@ -172,20 +171,23 @@ export function initBracket(ctx) {
     renderRoundPips(b);
 
     if (championSong) {
+      const isBlind = Boolean(state.settings.blindBracket);
       refs.bracketRoundHud.textContent = "WINNER";
       refs.bracketMatchHud.textContent = `#${b.tournament}`;
-      refs.championTitle.textContent = championSong.title;
-      refs.championMeta.textContent =
-        `${championSong.anime ? `${championSong.anime} · ` : ""}${championSong.artist}`;
-      if (championSong.artworkUrl) {
+      refs.championTitle.textContent = isBlind ? "MYSTERY WINNER" : championSong.title;
+      refs.championMeta.textContent = isBlind
+        ? "Turn off BLIND to reveal"
+        : `${championSong.anime ? `${championSong.anime} · ` : ""}${championSong.artist}`;
+      if (!isBlind && championSong.artworkUrl) {
         refs.championArt.src = championSong.artworkUrl;
         refs.championArt.hidden = false;
       } else {
         refs.championArt.hidden = true;
+        refs.championArt.removeAttribute("src");
       }
       refs.championPlayBtn.disabled = false;
       refs.undoBtn.disabled = !canUndo(b);
-      ctx.announce(`Champion: ${championSong.title}`);
+      ctx.announce(isBlind ? "Mystery champion decided" : `Champion: ${championSong.title}`);
       return;
     }
 
@@ -254,7 +256,7 @@ export function initBracket(ctx) {
         ctx.toast(`No clip for “${song.title}”`);
         return;
       }
-      ctx.save();
+      ctx.save({ scope: "songs" });
       ctx.libraryRender?.();
     }
 
@@ -378,7 +380,8 @@ export function initBracket(ctx) {
       handleTwoStep(e.currentTarget, "Sure?", () => restart(sz));
     });
   });
-  refs.championAgainBtn.addEventListener("click", () => restart());
+  refs.championAgainBtn.addEventListener("click", (e) =>
+    handleTwoStep(e.currentTarget, "Sure?", () => restart()));
   refs.championPlayBtn.addEventListener("click", async () => {
     const champ = ctx.byId(state.bracket?.championId);
     if (!champ) return;
@@ -397,11 +400,12 @@ export function initBracket(ctx) {
     previewAudio.currentTime = 0;
     previewAudio.play().then(() => {
       if (token !== playToken || !ctx.isActiveScreen("arena-bracket")) return;
+      const isBlind = Boolean(state.settings.blindBracket);
       setMediaSession({
-        title: champ.title,
-        artist: champ.artist || "",
-        album: champ.anime || "Champion",
-        artworkUrl: champ.artworkUrl || "",
+        title: isBlind ? "Mystery Champion" : champ.title,
+        artist: isBlind ? "Blind Bracket" : (champ.artist || ""),
+        album: isBlind ? "Turn off BLIND to reveal" : (champ.anime || "Champion"),
+        artworkUrl: isBlind ? "" : (champ.artworkUrl || ""),
         playbackState: "playing",
         onPlay: () => previewAudio.play().catch(() => {}),
         onPause: () => previewAudio.pause(),

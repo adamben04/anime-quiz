@@ -229,19 +229,20 @@ export function initAux(ctx) {
   audio.addEventListener("error", async () => {
     if (!ctx.isActiveScreen("arena-aux") || !currentSong || revealed) return;
     const song = currentSong;
+    const myToken = token;
     if (errorRetriedId !== song.id) {
       errorRetriedId = song.id;
-      const myToken = token;
       const ok = await refreshPreviewUrl(song);
       if (myToken !== token || currentSong?.id !== song.id) return;
       if (ok) {
-        ctx.save({ debounce: true });
+        ctx.save({ scope: "songs", debounce: true });
         audio.src = song.previewUrl;
         audio.currentTime = 0;
         audio.play().catch(() => {});
         return;
       }
     }
+    if (myToken !== token || currentSong?.id !== song.id) return;
     if (errorSkipStreak < 3) {
       errorSkipStreak += 1;
       ctx.toast("Skipped dead clip");

@@ -16,35 +16,48 @@ export function mountAudioSteps(container, { playable, toast, audio, saveSongs }
   let picked = null;
   let clipTimer = null;
   let recent = [];
+  let destroyed = false;
+  let playGen = 0;
 
   function stopClip() {
+    playGen += 1;
     clearTimeout(clipTimer);
     clipTimer = null;
     audio.pause();
     audio.currentTime = 0;
   }
 
-  async function playCurrent() {
-    if (!target) return;
+  async function playCurrent(skipCount = 0) {
+    if (!target || destroyed) return;
     stopClip();
+    const myGen = playGen;
     if (!isSafeMediaUrl(target.previewUrl) || isPreviewExpired(target.previewUrl)) {
       await refreshPreviewUrl(target);
+      if (destroyed || myGen !== playGen) return;
       saveSongs?.();
     }
     if (!isSafeMediaUrl(target.previewUrl)) {
-      toast("No clip available — skipping");
-      nextRound();
+      if (skipCount < 2) {
+        toast("No clip available — skipping");
+        return nextRound(skipCount + 1);
+      }
+      toast("Couldn't load clips — check connection");
       return;
     }
     audio.src = target.previewUrl;
     audio.currentTime = 0;
     const ms = STEPS[stepIdx].sec * 1000;
     audio.play().then(() => {
-      clipTimer = setTimeout(() => { audio.pause(); }, ms);
-    }).catch(() => toast("Tap Play again"));
+      if (destroyed || myGen !== playGen) return;
+      clipTimer = setTimeout(() => {
+        if (!destroyed && myGen === playGen) audio.pause();
+      }, ms);
+    }).catch(() => {
+      if (!destroyed && myGen === playGen) toast("Tap Play again");
+    });
   }
 
-  function nextRound() {
+  function nextRound(skipCount = 0) {
     stopClip();
     const pool = playable();
     if (pool.length < 4) {
@@ -60,7 +73,7 @@ export function mountAudioSteps(container, { playable, toast, audio, saveSongs }
     stepIdx = 0;
     picked = null;
     render();
-    playCurrent();
+    playCurrent(skipCount);
   }
 
   function render() {
@@ -127,5 +140,5 @@ export function mountAudioSteps(container, { playable, toast, audio, saveSongs }
   }
 
   nextRound();
-  return { destroy: stopClip };
+  return { destroy: () => { destroyed = true; stopClip(); } };
 }

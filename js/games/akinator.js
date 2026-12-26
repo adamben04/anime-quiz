@@ -27,7 +27,7 @@ export function mountAkinator(container, { toast }) {
     clues = [
       `${broadEra(target.year)} · ${lenLabel(target.episodes)}`,
       `Genre: ${target.genre} · Source: ${target.source}`,
-      `Status: ${target.status} · MAL ${target.malScore.toFixed(1)}★ range`,
+      `Status: ${target.status} · MAL ${target.malScore.toFixed(1)}★`,
       `3-word clue: ${target.threeWords}`,
       `Summary: ${target.badSummary}`,
     ];

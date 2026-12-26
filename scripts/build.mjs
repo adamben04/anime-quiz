@@ -41,21 +41,25 @@ for (const file of ["shows.html", "manifest.webmanifest"]) {
 }
 fs.cpSync(path.join(root, "icons"), path.join(dist, "icons"), { recursive: true });
 
-// Rewrite index.html to point to versioned filenames
+// Rewrite index.html to point to versioned filenames (fail loudly if patterns drift)
 let html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-html = html.replace('<link rel="stylesheet" href="./styles.css">', `<link rel="stylesheet" href="./${cssName}">`);
-html = html.replace('<script type="module" src="./js/main.js"></script>', `<script type="module" src="./${jsName}"></script>`);
+const cssTag = '<link rel="stylesheet" href="./styles.css">';
+const jsTag = '<script type="module" src="./js/main.js"></script>';
+if (!html.includes(cssTag)) throw new Error(`build.mjs: expected ${cssTag} in index.html`);
+if (!html.includes(jsTag)) throw new Error(`build.mjs: expected ${jsTag} in index.html`);
+html = html.replace(cssTag, `<link rel="stylesheet" href="./${cssName}">`);
+html = html.replace(jsTag, `<script type="module" src="./${jsName}"></script>`);
 fs.writeFileSync(path.join(dist, "index.html"), html);
 
 // Rewrite service-worker.js APP_SHELL to cache the exact versioned bundle files
-let sw = swSrc.replace(
-  /const APP_SHELL = \[[\s\S]*?\];/,
-  `const APP_SHELL = [
+const shellRe = /const APP_SHELL = \[[\s\S]*?\];/;
+if (!shellRe.test(swSrc)) throw new Error("build.mjs: APP_SHELL array not found in service-worker.js");
+const distShell = [
   "./",
   "./index.html",
   "./shows.html",
-  "./${cssName}",
-  "./${jsName}",
+  `./${cssName}`,
+  `./${jsName}`,
   "./manifest.webmanifest",
   "./icons/icon-192.svg",
   "./icons/icon-512.svg",
@@ -63,7 +67,15 @@ let sw = swSrc.replace(
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon.png",
-];`
+];
+for (const rel of distShell) {
+  if (rel === "./") continue;
+  const full = path.join(dist, rel.slice(2));
+  if (!fs.existsSync(full)) throw new Error(`build.mjs: APP_SHELL entry missing from dist/: ${rel}`);
+}
+const sw = swSrc.replace(
+  shellRe,
+  `const APP_SHELL = [\n${distShell.map((u) => `  "${u}",`).join("\n")}\n];`
 );
 fs.writeFileSync(path.join(dist, "service-worker.js"), sw);
 

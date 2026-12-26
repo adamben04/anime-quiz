@@ -38,6 +38,7 @@ export function initLibrary(ctx) {
   const libSort = refs.libSort;
   const libCount = refs.libCount;
   const playableCount = refs.playableCount;
+  const storageInfo = refs.storageInfo;
   const songCount = refs.songCount;
   const songList = refs.songList;
   const listSummary = refs.listSummary;
@@ -87,6 +88,18 @@ export function initLibrary(ctx) {
     return (isSafeMediaUrl(s.previewUrl) && !isPreviewExpired(s.previewUrl)) || Boolean(s.deezerId);
   }
 
+  let lastStorageAt = 0;
+  function updateStorageInfo(force = false) {
+    if (!storageInfo || !navigator.storage?.estimate) return;
+    const now = Date.now();
+    if (!force && now - lastStorageAt < 10000) return;
+    lastStorageAt = now;
+    navigator.storage.estimate().then(({ usage = 0, quota = 0 }) => {
+      const mb = (n) => (n / 1048576).toFixed(1);
+      storageInfo.textContent = `Storage ${mb(usage)} MB${quota ? ` of ${mb(quota)} MB quota` : ""}`;
+    }).catch(() => {});
+  }
+
   function playableCountFn() {
     return state.songs.filter(isPlayableNow).length;
   }
@@ -117,6 +130,7 @@ export function initLibrary(ctx) {
     const playable = playableCountFn();
     libCount.textContent = `${state.songs.length} SONG${state.songs.length === 1 ? "" : "S"}`;
     playableCount.textContent = `${playable} clips ready`;
+    updateStorageInfo(force);
     songCount.textContent = String(state.songs.length);
     starterWrap.hidden = state.songs.length > 0;
     libraryStatus.textContent = statusText;

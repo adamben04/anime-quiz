@@ -9,6 +9,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://api.deezer.com https://itunes.apple.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; media-src 'self' https://*.dzcdn.net https://*.itunes.apple.com; img-src 'self' data: https://*.dzcdn.net https://*.mzstatic.com https://s4.anilist.co https://media.kitsu.app; connect-src 'self' https://api.deezer.com https://itunes.apple.com https://music.apple.com https://r.jina.ai https://*.workers.dev https://*.dzcdn.net https://*.itunes.apple.com https://s4.anilist.co https://media.kitsu.app; object-src 'none'; base-uri 'self'">
 <title>Anime Aux</title>
+<meta name="description" content="Anime song bracket, 15-second quiz & car aux party — 600+ OPs/EDs with free preview clips.">
+<meta property="og:title" content="Anime Aux">
+<meta property="og:description" content="Anime song bracket, 15-second quiz & car aux party — 600+ OPs/EDs with free preview clips.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://adamben04.github.io/anime-quiz/">
+<meta property="og:image" content="https://adamben04.github.io/anime-quiz/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -266,6 +273,7 @@
       </header>
 
       <div class="library-body" id="library-dropzone">
+        <p class="list-summary" id="storage-info"></p>
         <div class="resolve-progress" id="resolve-progress" hidden>
           <div class="resolve-track"><div class="resolve-bar" id="resolve-bar"></div></div>
           <span id="resolve-label" role="status" aria-live="polite"></span>

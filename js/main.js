@@ -140,6 +140,7 @@ const refs = {
   resolveLabel: $("resolve-label"),
   libraryStatus: $("library-status"),
   libCount: $("lib-count"),
+  storageInfo: $("storage-info"),
   playableCount: $("playable-count"),
   songCount: $("song-count"),
   songList: $("song-list"),

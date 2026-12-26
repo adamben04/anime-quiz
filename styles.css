@@ -173,6 +173,8 @@ body {
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
 
@@ -196,8 +198,8 @@ body {
 .top-pill:empty { display: none; }
 
 .icon-pill {
-  min-height: 36px;
-  min-width: 36px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -273,28 +275,35 @@ body {
   align-items: center;
 }
 .mode-strip .top-pill {
-  min-height: 28px;
-  padding: 0 14px;
+  min-height: 36px;
+  padding: 0 16px;
+  position: relative;
+}
+.mode-strip .top-pill::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }
 .theme-btn {
-  min-width: 34px;
-  min-height: 34px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   display: inline-grid;
   place-items: center;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .size-strip {
   display: flex;
   gap: 6px;
-  padding: 10px 16px 2px;
+  padding: 8px 16px 2px;
   justify-content: center;
 }
 .size-chip {
   flex: 1;
-  max-width: 72px;
-  min-height: 32px;
+  max-width: 76px;
+  min-height: 40px;
+  position: relative;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: transparent;
@@ -304,6 +313,7 @@ body {
   font-weight: 700;
   cursor: pointer;
 }
+.size-chip::after { content: ""; position: absolute; inset: -2px 0; }
 .size-chip[aria-pressed="true"] {
   background: var(--surface-strong);
   border-color: var(--border-strong);
@@ -340,8 +350,7 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.38;
-  filter: blur(2px);
+  opacity: 0.42;
   pointer-events: none;
 }
 
@@ -788,8 +797,8 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .pill-btn.aux-plus {
-  min-height: 36px;
-  min-width: 44px;
+  min-height: 44px;
+  min-width: 48px;
   border-radius: 10px;
   border: none;
   background: var(--coral);
@@ -861,8 +870,8 @@ textarea.field { padding: 10px 12px; resize: vertical; }
 
 .filter-chips { display: flex; gap: 6px; }
 .filter-chips button {
-  min-height: 34px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 0 16px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: transparent;
@@ -930,9 +939,9 @@ textarea.field { padding: 10px 12px; resize: vertical; }
 
 .song-row-actions { display: flex; gap: 4px; flex: 0 0 auto; }
 .mini-btn {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.07);

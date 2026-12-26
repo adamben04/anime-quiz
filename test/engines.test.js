@@ -108,7 +108,8 @@ test("bracket: serialize/deserialize round-trip + rehydrate guards", () => {
   const ok = rehydrateBracket(restored, ["a", "b", "c", "d"]);
   assert.equal(ok.matchIndex, restored.matchIndex);
   const stale = rehydrateBracket(restored, ["a", "b", "c"]); // "d" deleted
-  assert.notEqual(stale.matchIndex, restored.matchIndex + 999); // fresh tournament, just valid
+  assert.equal(stale.phase, "playing");
+  assert.equal(stale.matchIndex, 0);
   assert.ok(stale.matches.length >= 1);
   const tooFew = rehydrateBracket(restored, ["a"]);
   assert.equal(tooFew.phase, "empty");

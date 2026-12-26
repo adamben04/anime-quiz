@@ -148,3 +148,32 @@ test("every STARTER_SONGS entry has a valid era", () => {
     assert.ok(valid.has(s.era), `starter song "${s.title}" missing valid era: ${s.era}`);
   }
 });
+
+test("songsToCSV neutralizes spreadsheet formula injection", async () => {
+  const { songsToCSV } = await import("../js/songs.js");
+  const csv = songsToCSV([createSong({ title: "=CMD|' /C calc'!A0", artist: "+1", anime: "@evil" })]);
+  assert.ok(csv.includes("'=CMD"), "leading = should be prefixed with '");
+  assert.ok(csv.includes("'+1"), "leading + should be prefixed with '");
+  assert.ok(csv.includes("'@evil"), "leading @ should be prefixed with '");
+});
+
+test("createSong coerces numeric strings and clips oversized fields", () => {
+  const s = createSong({
+    title: "A".repeat(250),
+    artist: "B".repeat(200),
+    anime: "C".repeat(200),
+    wins: "7",
+    quizSeen: "12",
+    quizCorrect: "9",
+    rank: "500000",
+    matchScore: "88",
+  });
+  assert.equal(s.title.length, 160);
+  assert.equal(s.artist.length, 120);
+  assert.equal(s.anime.length, 120);
+  assert.equal(s.wins, 7);
+  assert.equal(s.quizSeen, 12);
+  assert.equal(s.quizCorrect, 9);
+  assert.equal(s.rank, 500000);
+  assert.equal(s.matchScore, 88);
+});

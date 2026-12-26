@@ -443,6 +443,11 @@ export function initLibrary(ctx) {
 
   async function importFile(file) {
     if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setStatus("File too large (max 2 MB).");
+      ctx.toast("File too large (max 2 MB).");
+      return;
+    }
     const text = await file.text();
     let added = 0;
     try {

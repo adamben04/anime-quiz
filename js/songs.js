@@ -42,20 +42,27 @@ export const STARTER_SONGS = [
 ];
 
 export function createSong(data = {}) {
-  const num = (v) => (Number.isFinite(v) ? v : 0);
+  const num = (v) => {
+    const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
+    return Number.isFinite(n) ? n : 0;
+  };
+  const clip = (v, max) => String(v || "").trim().slice(0, max);
   return {
-    id: data.id ? String(data.id) : makeId(),
-    title: data.title ? String(data.title).trim() : "",
-    artist: data.artist ? String(data.artist).trim() : "Unknown Artist",
-    anime: data.anime ? String(data.anime).trim() : "",
-    previewUrl: data.previewUrl ? String(data.previewUrl).trim() : "",
-    artworkUrl: data.artworkUrl ? String(data.artworkUrl).trim() : "",
-    trackId: data.trackId != null && data.trackId !== "" ? String(data.trackId) : "",
-    deezerId: data.deezerId != null && data.deezerId !== "" ? String(data.deezerId) : "",
-    era: data.era ? String(data.era).trim() : "",
+    id: data.id ? clip(data.id, 80) : makeId(),
+    title: clip(data.title, 160),
+    artist: clip(data.artist, 120) || "Unknown Artist",
+    anime: clip(data.anime, 120),
+    previewUrl: clip(data.previewUrl, 2048),
+    artworkUrl: clip(data.artworkUrl, 2048),
+    trackId: data.trackId != null && data.trackId !== "" ? clip(data.trackId, 80) : "",
+    deezerId: data.deezerId != null && data.deezerId !== "" ? clip(data.deezerId, 80) : "",
+    era: clip(data.era, 16),
     rank: num(data.rank),
-    source: data.source ? String(data.source).trim() : "",
-    matchScore: Number.isFinite(data.matchScore) ? data.matchScore : null,
+    source: clip(data.source, 32),
+    matchScore: (() => {
+      const n = typeof data.matchScore === "string" && data.matchScore.trim() !== "" ? Number(data.matchScore) : data.matchScore;
+      return Number.isFinite(n) ? n : null;
+    })(),
     wins: num(data.wins),
     quizSeen: num(data.quizSeen),
     quizCorrect: num(data.quizCorrect),
@@ -211,7 +218,8 @@ export function songToLine(song) {
 }
 
 function csvCell(v) {
-  const s = String(v || "");
+  let s = String(v || "");
+  if (/^\s*[=+\-@\t\r|%]/.test(s)) s = `'${s}`;
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

@@ -4,6 +4,7 @@
 
 import { pickBestPreview, previewQueries } from "./matcher.js";
 import { coreTitle, createSong, dedupeSongs, songKey } from "./songs.js";
+import { DEEZER_INDEX } from "./deezer-index.js";
 import { delay } from "./util.js";
 
 export const APPLE_FETCH_TIMEOUT_MS = 12000;
@@ -111,6 +112,13 @@ export async function refreshPreviewUrl(song) {
       const data = await loadJsonp(`https://api.deezer.com/track/${encodeURIComponent(dzId)}?output=jsonp`, ITUNES_FETCH_TIMEOUT_MS);
       if (data === null || data?.error?.code === 4) transient = true;
       if (data?.preview && isSafeMediaUrl(data.preview)) {
+        const idxEntry = DEEZER_INDEX[songKey(song)];
+        const isPinned = Boolean(idxEntry && String(idxEntry[0]) === String(dzId));
+        if (isPinned) {
+          song.previewUrl = data.preview;
+          if (data.album?.cover_big) song.artworkUrl = data.album.cover_big;
+          return true;
+        }
         const candidate = {
           trackName: data.title || "",
           artistName: data.artist?.name || "",
@@ -187,6 +195,19 @@ export async function findItunesMatch(song, { skipFastPath = false } = {}) {
   if (!skipFastPath && typeof document !== "undefined" && dzId) {
     const data = await loadJsonp(`https://api.deezer.com/track/${encodeURIComponent(dzId)}?output=jsonp`, ITUNES_FETCH_TIMEOUT_MS);
     if (data?.preview && isSafeMediaUrl(data.preview)) {
+      const idxEntry = DEEZER_INDEX[songKey(song)];
+      const isPinned = Boolean(idxEntry && String(idxEntry[0]) === String(dzId));
+      if (isPinned) {
+        return {
+          previewUrl: data.preview,
+          artworkUrl: data.album?.cover_big || song.artworkUrl || "",
+          trackId: `dz:${dzId}`,
+          deezerId: String(dzId),
+          artistName: data.artist?.name || "",
+          trackName: data.title || "",
+          score: 100,
+        };
+      }
       const candidate = {
         trackName: data.title || "",
         artistName: data.artist?.name || "",

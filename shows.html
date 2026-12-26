@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#08080e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Anime Shows Arena</title>
+<link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08080e;
+    --surface: rgba(255, 255, 255, 0.06);
+    --surface-strong: rgba(255, 255, 255, 0.12);
+    --border: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 255, 255, 0.22);
+    --text: #f5f7ff;
+    --muted: #8f96ad;
+    --coral: #ff3d71;
+    --violet: #7c5cff;
+    --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --font-display: "Space Grotesk", system-ui, sans-serif;
+    --nav-h: 56px;
+  }
+  html[data-theme="light"] {
+    --bg: #f4f5f9;
+    --surface: rgba(15, 23, 42, 0.05);
+    --surface-strong: rgba(15, 23, 42, 0.1);
+    --border: rgba(15, 23, 42, 0.12);
+    --border-strong: rgba(15, 23, 42, 0.22);
+    --text: #0f172a;
+    --muted: #475569;
+    --coral: #e11d48;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-ui); color-scheme: dark; overflow: hidden; }
+  body { display: flex; justify-content: center; background: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(124, 92, 255, 0.18), transparent 65%), var(--bg); }
+  [hidden] { display: none !important; }
+  .app { width: 100%; max-width: 540px; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; border-bottom: 1px solid var(--border); background: var(--bg); }
+  .top-left, .top-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .title { font-family: var(--font-display); font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+  .pill.accent { color: var(--coral); border-color: rgba(255, 61, 113, 0.35); background: rgba(255, 61, 113, 0.12); }
+  .btn-pill { min-height: 34px; min-width: 34px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 700 12px var(--font-ui); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn-pill:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-pill:active:not(:disabled) { transform: scale(0.95); }
+  .progress { height: 3px; width: 100%; background: var(--surface); }
+  .progress > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--violet), var(--coral)); transition: width 0.2s ease; }
+  .sizes { display: flex; gap: 6px; padding: 10px 14px 2px; justify-content: center; }
+  .size-btn { flex: 1; max-width: 84px; min-height: 32px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font: 700 13px var(--font-display); cursor: pointer; }
+  .size-btn[aria-pressed="true"] { background: var(--surface-strong); border-color: var(--border-strong); color: var(--text); }
+  .deck { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding-bottom: calc(var(--nav-h) + 20px); }
+  .screen { display: none; flex-direction: column; flex: 1; }
+  .screen.active { display: flex; }
+
+  /* Bracket */
+  .gate { flex: 1; display: flex; flex-direction: column; padding: 10px 14px; gap: 10px; }
+  .show-card {
+    flex: 1; min-height: 160px; border-radius: 22px; border: 1px solid var(--border-strong);
+    background: linear-gradient(145deg, rgba(124, 92, 255, 0.22), rgba(255, 61, 113, 0.14));
+    color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; padding: 20px; text-align: center; cursor: pointer; transition: transform 0.12s ease;
+  }
+  .show-card.card-b { background: linear-gradient(145deg, rgba(34, 211, 238, 0.18), rgba(124, 92, 255, 0.18)); }
+  .show-card:active { transform: scale(0.98); }
+  .show-name { font-family: var(--font-display); font-size: clamp(26px, 7.2vw, 38px); font-weight: 700; line-height: 1.08; letter-spacing: -0.02em; }
+  .show-meta { font-size: 14px; font-weight: 700; color: var(--coral); letter-spacing: 0.03em; }
+  .show-era { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .vs { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
+  .vs span.line { flex: 1; height: 1px; background: var(--border); }
+  .vs span.tag { font: 700 12px var(--font-display); color: var(--muted); letter-spacing: 0.08em; }
+  .champ { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
+  .champ-kicker { font: 700 12px var(--font-display); letter-spacing: 0.14em; color: #fbbf24; }
+  .champ-name { font-family: var(--font-display); font-size: clamp(32px, 8.5vw, 44px); font-weight: 700; line-height: 1.05; }
+  .action-btn { min-height: 52px; padding: 0 22px; border-radius: 16px; border: 1px solid transparent; font: 700 16px var(--font-display); cursor: pointer; width: 100%; }
+  .action-btn.primary { background: linear-gradient(135deg, var(--coral), #ff5c8a); color: #fff; }
+  .action-btn.secondary { background: var(--surface); border-color: var(--border); color: var(--text); }
+
+  /* Blind 1-10 */
+  .rank-body { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 10px 14px; }
+  .rank-cur {
+    border-radius: 20px; border: 1px solid var(--border-strong);
+    background: linear-gradient(145deg, rgba(124, 92, 255, 0.24), rgba(255, 61, 113, 0.16));
+    padding: 18px 16px; text-align: center; display: flex; flex-direction: column; gap: 4px;
+  }
+  .rank-cur-name { font-family: var(--font-display); font-size: clamp(22px, 6vw, 30px); font-weight: 700; line-height: 1.1; }
+  .rank-cur-meta { font-size: 13px; font-weight: 700; color: var(--coral); }
+  .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; flex: 1; align-content: start; }
+  .slot {
+    min-height: 58px; padding: 8px 10px; border-radius: 13px; border: 1px dashed var(--border-strong);
+    background: var(--surface); color: var(--text); display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer;
+  }
+  .slot.filled { border-style: solid; border-color: rgba(255, 61, 113, 0.4); background: rgba(255, 61, 113, 0.09); cursor: default; }
+  .slot-num { font: 800 18px var(--font-display); color: var(--coral); min-width: 22px; text-align: center; }
+  .slot-info { display: flex; flex-direction: column; min-width: 0; }
+  .slot-title { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot-sub { font-size: 10px; font-weight: 600; color: var(--muted); }
+  .row-btns { display: flex; gap: 10px; }
+
+  /* Bottom pill nav */
+  .nav {
+    position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
+    width: min(calc(100% - 20px), 508px); height: var(--nav-h); padding: 4px; border-radius: 20px;
+    background: rgba(14, 14, 22, 0.96); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--border); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; z-index: 100;
+  }
+  html[data-theme="light"] .nav { background: rgba(255, 255, 255, 0.94); box-shadow: 0 8px 28px rgba(15, 23, 42, 0.12); }
+  .nav button, .nav a {
+    border: none; background: transparent; color: var(--muted); border-radius: 15px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    font: 700 10px var(--font-ui); cursor: pointer; text-decoration: none;
+  }
+  .nav button.active { background: rgba(255, 61, 113, 0.18); color: #fff; }
+  html[data-theme="light"] .nav button.active { color: #be123c; background: rgba(225, 29, 72, 0.12); }
+  .nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .toast { position: fixed; left: 50%; bottom: 82px; transform: translateX(-50%); padding: 10px 16px; border-radius: 999px; background: rgba(20,20,30,.94); color: #fff; font: 700 13px var(--font-ui); opacity: 0; pointer-events: none; transition: opacity 0.18s; z-index: 150; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="deck">
+    <section id="s-bracket" class="screen active">
+      <header class="top">
+        <div class="top-left">
+          <h1 class="title" id="b-round">ROUND OF 32</h1>
+          <span class="pill" id="b-prog">1 / 16</span>
+        </div>
+        <div class="top-right">
+          <button type="button" class="btn-pill" id="b-theme" aria-label="Toggle theme">☀</button>
+          <button type="button" class="btn-pill" id="b-undo" aria-label="Undo">↩</button>
+          <button type="button" class="btn-pill" id="b-new">New</button>
+        </div>
+      </header>
+      <div class="progress"><div id="b-bar"></div></div>
+      <div class="sizes" id="b-sizes">
+        <button type="button" class="size-btn" data-size="32" aria-pressed="true">32</button>
+        <button type="button" class="size-btn" data-size="64" aria-pressed="false">64</button>
+        <button type="button" class="size-btn" data-size="128" aria-pressed="false">128</button>
+      </div>
+      <div class="gate" id="b-gate">
+        <button type="button" class="show-card" id="b-left">
+          <span class="show-name">—</span>
+          <span class="show-meta"></span>
+          <span class="show-era"></span>
+        </button>
+        <div class="vs"><span class="line"></span><span class="tag">VS</span><span class="line"></span></div>
+        <button type="button" class="show-card card-b" id="b-right">
+          <span class="show-name">—</span>
+          <span class="show-meta"></span>
+          <span class="show-era"></span>
+        </button>
+      </div>
+      <div class="champ" id="b-champ" hidden>
+        <p class="champ-kicker">CHAMPION</p>
+        <h2 class="champ-name" id="b-champ-name">—</h2>
+        <p class="show-meta" id="b-champ-meta"></p>
+        <button type="button" class="action-btn primary" id="b-again" style="margin-top:14px">NEW BRACKET</button>
+      </div>
+    </section>
+
+    <section id="s-rank" class="screen">
+      <header class="top">
+        <div class="top-left">
+          <h1 class="title">BLIND 1–10</h1>
+          <span class="pill accent" id="r-prog">1 / 10</span>
+        </div>
+        <button type="button" class="btn-pill" id="r-new">New</button>
+      </header>
+      <div class="rank-body">
+        <div class="rank-cur" id="r-cur">
+          <div class="rank-cur-name" id="r-name">—</div>
+          <div class="rank-cur-meta" id="r-meta"></div>
+        </div>
+        <div class="slots" id="r-slots"></div>
+        <div class="row-btns" id="r-done" hidden>
+          <button type="button" class="action-btn secondary" id="r-copy">COPY LIST</button>
+          <button type="button" class="action-btn primary" id="r-again">NEW 10</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="nav" aria-label="Shows Arena">
+    <button type="button" data-tab="s-bracket" class="active">
+      <svg viewBox="0 0 24 24"><path d="M4 5h5v4H4zM4 15h5v4H4zM15 10h5v4h-5zM9 7h3v10H9M12 12h3"/></svg>
+      <span>Bracket</span>
+    </button>
+    <button type="button" data-tab="s-rank">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6M18 11v7M15.5 13.5L18 11l2.5 2.5"/></svg>
+      <span>Blind 1–10</span>
+    </button>
+    <a href="./index.html">
+      <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>Music</span>
+    </a>
+  </nav>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const SHOWS = [
+  ["One Piece","Shonen / Adventure","1999"], ["Attack on Titan","Action / Dark","2013"],
+  ["Hunter x Hunter","Shonen / Adventure","2011"], ["Fullmetal Alchemist: Brotherhood","Shonen / Adventure","2009"],
+  ["Death Note","Thriller / Mystery","2006"], ["Naruto Shippuden","Shonen / Action","2007"],
+  ["Naruto","Shonen / Action","2002"], ["Bleach","Shonen / Action","2004"],
+  ["Bleach: TYBW","Shonen / Action","2022"], ["Jujutsu Kaisen","Shonen / Action","2020"],
+  ["Demon Slayer","Shonen / Action","2019"], ["Chainsaw Man","Action / Dark","2022"],
+  ["Vinland Saga","Seinen / Drama","2019"], ["Code Geass","Mecha / Thriller","2006"],
+  ["Steins;Gate","Sci-Fi / Thriller","2011"], ["Gurren Lagann","Mecha / Hype","2007"],
+  ["Cowboy Bebop","Sci-Fi / Classic","1998"], ["Samurai Champloo","Action / Classic","2004"],
+  ["Mob Psycho 100","Action / Comedy","2016"], ["One Punch Man","Action / Comedy","2015"],
+  ["My Hero Academia","Shonen / Action","2016"], ["Black Clover","Shonen / Action","2017"],
+  ["Dragon Ball Z","Shonen / Classic","1989"], ["Dragon Ball Super","Shonen / Action","2015"],
+  ["Yu Yu Hakusho","Shonen / Classic","1992"], ["JoJo's Bizarre Adventure","Shonen / Action","2012"],
+  ["Gintama","Comedy / Action","2006"], ["Haikyuu!!","Sports / Drama","2014"],
+  ["Kuroko's Basketball","Sports / Hype","2012"], ["Blue Lock","Sports / Hype","2022"],
+  ["Run with the Wind","Sports / Drama","2018"], ["Ping Pong the Animation","Sports / Drama","2014"],
+  ["Solo Leveling","Action / Fantasy","2024"], ["DAN DA DAN","Action / Comedy","2024"],
+  ["Frieren: Beyond Journey's End","Fantasy / Drama","2023"], ["Bocchi the Rock!","Comedy / Music","2022"],
+  ["Oshi no Ko","Drama / Mystery","2023"], ["Spy x Family","Comedy / Action","2022"],
+  ["Kaguya-sama: Love Is War","Rom-Com","2019"], ["Cyberpunk: Edgerunners","Sci-Fi / Action","2022"],
+  ["Neon Genesis Evangelion","Mecha / Psych","1995"], ["Berserk (1997)","Seinen / Dark","1997"],
+  ["Monster","Thriller / Seinen","2004"], ["Parasyte","Sci-Fi / Horror","2014"],
+  ["Tokyo Ghoul","Dark / Action","2014"], ["Erased","Thriller / Mystery","2016"],
+  ["The Promised Neverland (S1)","Thriller / Mystery","2019"], ["Death Parade","Drama / Psych","2015"],
+  ["Banana Fish","Drama / Crime","2018"], ["Great Pretender","Crime / Comedy","2020"],
+  ["Mushishi","Slice of Life / Mystery","2005"], ["Violet Evergarden","Drama / Fantasy","2018"],
+  ["Your Lie in April","Drama / Music","2014"], ["Anohana","Drama / Feels","2011"],
+  ["A Silent Voice","Movie / Drama","2016"], ["Your Name","Movie / Romance","2016"],
+  ["Spirited Away","Movie / Ghibli","2001"], ["Howl's Moving Castle","Movie / Ghibli","2004"],
+  ["Princess Mononoke","Movie / Ghibli","1997"], ["My Neighbor Totoro","Movie / Ghibli","1988"],
+  ["Wolf Children","Movie / Drama","2012"], ["I Want to Eat Your Pancreas","Movie / Drama","2018"],
+  ["Grave of the Fireflies","Movie / Drama","1988"], ["Weathering With You","Movie / Romance","2019"],
+  ["Suzume","Movie / Fantasy","2022"], ["Made in Abyss","Fantasy / Dark","2017"],
+  ["Re:Zero","Isekai / Thriller","2016"], ["Mushoku Tensei","Isekai / Fantasy","2021"],
+  ["Konosuba","Isekai / Comedy","2016"], ["The Rising of the Shield Hero","Isekai / Fantasy","2019"],
+  ["Sword Art Online","Action / Isekai","2012"], ["No Game No Life","Isekai / Mind Games","2014"],
+  ["Dr. Stone","Sci-Fi / Shonen","2019"], ["Fire Force","Shonen / Action","2019"],
+  ["Assassination Classroom","Comedy / Action","2015"], ["Fairy Tail","Shonen / Adventure","2009"],
+  ["Seven Deadly Sins","Shonen / Fantasy","2014"], ["Magi","Shonen / Adventure","2012"],
+  ["Kill la Kill","Action / Hype","2013"], ["Soul Eater","Shonen / Action","2008"],
+  ["Durarara!!","Urban / Mystery","2010"], ["Baccano!","Crime / Classic","2007"],
+  ["Black Lagoon","Action / Crime","2006"], ["91 Days","Crime / Drama","2016"],
+  ["Terror in Resonance","Thriller / Drama","2014"], ["Devilman Crybaby","Dark / Action","2018"],
+  ["Dorohedoro","Dark / Weird","2020"], ["Akudama Drive","Action / Sci-Fi","2020"],
+  ["Dororo","Action / Dark","2019"], ["Golden Kamuy","Action / Adventure","2018"],
+  ["Hellsing Ultimate","Action / Dark","2006"], ["Rainbow","Drama / Seinen","2010"],
+  ["Noragami","Action / Supernatural","2014"], ["Classroom of the Elite","Psych / School","2017"],
+  ["Angel Beats!","Drama / Comedy","2010"], ["Toradora!","Rom-Com","2008"],
+  ["Steins;Gate 0","Sci-Fi / Thriller","2018"], ["86 -Eighty Six-","Mecha / Drama","2021"],
+  ["Odd Taxi","Mystery / Drama","2021"], ["Pluto","Sci-Fi / Thriller","2023"],
+  ["The Apothecary Diaries","Mystery / Drama","2023"], ["Kaiju No. 8","Action / Shonen","2024"],
+  ["Hell's Paradise","Action / Dark","2023"], ["Mashle","Comedy / Shonen","2023"],
+  ["Zom 100","Comedy / Action","2023"], ["Tokyo Revengers","Action / Time","2021"],
+  ["Ranking of Kings","Fantasy / Drama","2021"], ["To Your Eternity","Fantasy / Drama","2021"],
+  ["Summer Time Rendering","Mystery / Thriller","2022"], ["Call of the Night","Supernatural / Chill","2022"],
+  ["BEASTARS","Drama / Mystery","2019"], ["BNA","Action / Comedy","2020"],
+  ["FLCL","Action / Classic","2000"], ["Guilty Crown","Action / Sci-Fi","2011"],
+  ["Akame ga Kill!","Action / Dark","2014"], ["Seraph of the End","Action / Dark","2015"],
+  ["The Devil Is a Part-Timer!","Comedy / Fantasy","2013"], ["Tower of God","Action / Fantasy","2020"],
+  ["Digimon Adventure","Classic / Adventure","1999"], ["Pokemon","Classic / Adventure","1997"],
+  ["Yu-Gi-Oh!","Classic / Card","2000"], ["Boruto","Shonen / Action","2017"],
+  ["Hajime no Ippo","Sports / Classic","2000"], ["Slam Dunk","Sports / Classic","1993"],
+  ["Psycho-Pass","Sci-Fi / Thriller","2012"], ["Madoka Magica","Dark / Classic","2011"],
+  ["Food Wars!","Shonen / Comedy","2015"], ["Girls' Last Tour","Slice of Life","2017"],
+].map(([name, genre, year], i) => ({ id: i, name, genre, year }));
+
+const shuffle = (arr) => {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const toast = (m) => {
+  const el = document.getElementById("toast");
+  el.textContent = m; el.classList.add("show");
+  clearTimeout(window.__t); window.__t = setTimeout(() => el.classList.remove("show"), 2000);
+};
+
+// Theme
+const savedTheme = localStorage.getItem("shows-theme") || "dark";
+const applyTheme = (t) => {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("b-theme").textContent = t === "light" ? "☾" : "☀";
+  document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#f4f5f9" : "#08080e";
+  localStorage.setItem("shows-theme", t);
+};
+applyTheme(savedTheme);
+document.getElementById("b-theme").onclick = () =>
+  applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+
+// Tabs
+document.querySelectorAll(".nav button").forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === btn.dataset.tab));
+  };
+});
+
+// Bracket engine
+let bState = null;
+function labelRound(n) {
+  if (n === 2) return "FINAL";
+  if (n === 4) return "SEMIFINALS";
+  if (n === 8) return "QUARTERFINALS";
+  return `ROUND OF ${n}`;
+}
+function saveB() { try { localStorage.setItem("shows-bracket-v1", JSON.stringify(bState)); } catch {} }
+function startBracket(size = 32) {
+  const pool = shuffle(SHOWS).slice(0, Math.min(size, SHOWS.length));
+  bState = { size: pool.length, round: pool.map(x => x.id), next: [], idx: 0, champ: null, hist: [] };
+  saveB(); renderB();
+}
+function renderB() {
+  const done = bState.champ !== null;
+  document.getElementById("b-gate").hidden = done;
+  document.getElementById("b-champ").hidden = !done;
+  document.getElementById("b-undo").disabled = !bState.hist.length;
+  document.querySelectorAll(".size-btn").forEach(btn =>
+    btn.setAttribute("aria-pressed", String(Number(btn.dataset.size) === bState.size)));
+
+  const totalMatches = bState.size - 1;
+  const doneMatches = (bState.size - bState.round.length) + bState.idx;
+  document.getElementById("b-bar").style.width = `${done ? 100 : Math.round((doneMatches / totalMatches) * 100)}%`;
+
+  if (done) {
+    const c = SHOWS[bState.champ];
+    document.getElementById("b-round").textContent = "WINNER";
+    document.getElementById("b-prog").textContent = `${bState.size} shows`;
+    document.getElementById("b-champ-name").textContent = c.name;
+    document.getElementById("b-champ-meta").textContent = `${c.genre} · ${c.year}`;
+    return;
+  }
+  const matchesInRound = bState.round.length / 2;
+  document.getElementById("b-round").textContent = labelRound(bState.round.length);
+  document.getElementById("b-prog").textContent = `${bState.idx + 1} / ${matchesInRound}`;
+  const l = SHOWS[bState.round[bState.idx * 2]];
+  const r = SHOWS[bState.round[bState.idx * 2 + 1]];
+  const set = (id, s) => {
+    const el = document.getElementById(id);
+    el.querySelector(".show-name").textContent = s.name;
+    el.querySelector(".show-meta").textContent = s.genre;
+    el.querySelector(".show-era").textContent = s.year;
+  };
+  set("b-left", l); set("b-right", r);
+}
+function voteB(side) {
+  if (bState.champ !== null) return;
+  bState.hist.push(JSON.stringify({ round: bState.round, next: bState.next, idx: bState.idx, champ: bState.champ }));
+  if (bState.hist.length > 20) bState.hist.shift();
+  const winner = bState.round[bState.idx * 2 + side];
+  bState.next.push(winner);
+  bState.idx += 1;
+  if (bState.idx >= bState.round.length / 2) {
+    if (bState.next.length === 1) {
+      bState.champ = bState.next[0];
+    } else {
+      bState.round = bState.next; bState.next = []; bState.idx = 0;
+    }
+  }
+  saveB(); renderB();
+}
+document.getElementById("b-left").onclick = () => voteB(0);
+document.getElementById("b-right").onclick = () => voteB(1);
+document.getElementById("b-undo").onclick = () => {
+  if (!bState.hist.length) return;
+  const prev = JSON.parse(bState.hist.pop());
+  Object.assign(bState, prev); saveB(); renderB();
+};
+document.getElementById("b-new").onclick = () => startBracket(bState.size);
+document.getElementById("b-again").onclick = () => startBracket(bState.size);
+document.querySelectorAll(".size-btn").forEach(btn =>
+  btn.onclick = () => startBracket(Number(btn.dataset.size)));
+
+try {
+  const saved = JSON.parse(localStorage.getItem("shows-bracket-v1") || "null");
+  bState = saved && Array.isArray(saved.round) ? saved : null;
+} catch {}
+if (!bState) startBracket(32); else renderB();
+
+// Blind 1-10
+let rQueue = [], rSlots = Array(10).fill(null), rCur = null;
+function startRank() {
+  const picked = shuffle(SHOWS).slice(0, 10);
+  rSlots = Array(10).fill(null);
+  rCur = picked.shift(); rQueue = picked;
+  renderRank();
+}
+function renderRank() {
+  const done = rSlots.filter(Boolean).length;
+  document.getElementById("r-prog").textContent = done >= 10 ? "DONE" : `${done + 1} / 10`;
+  document.getElementById("r-cur").hidden = !rCur;
+  document.getElementById("r-done").hidden = done < 10;
+  if (rCur) {
+    document.getElementById("r-name").textContent = rCur.name;
+    document.getElementById("r-meta").textContent = `${rCur.genre} · ${rCur.year}`;
+  }
+  const wrap = document.getElementById("r-slots");
+  wrap.innerHTML = "";
+  rSlots.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `slot${s ? " filled" : ""}`;
+    b.disabled = Boolean(s) || !rCur;
+    b.innerHTML = `<span class="slot-num">${i + 1}</span><span class="slot-info">${
+      s ? `<span class="slot-title">${s.name}</span><span class="slot-sub">${s.year}</span>`
+        : `<span class="slot-sub">Tap to place</span>`
+    }</span>`;
+    b.onclick = () => {
+      if (!rCur || rSlots[i]) return;
+      rSlots[i] = rCur;
+      rCur = rQueue.shift() || null;
+      renderRank();
+      if (!rCur) toast("Top 10 locked in!");
+    };
+    wrap.appendChild(b);
+  });
+}
+document.getElementById("r-new").onclick = startRank;
+document.getElementById("r-again").onclick = startRank;
+document.getElementById("r-copy").onclick = () => {
+  const text = ["My Blind Anime Top 10:", ...rSlots.map((s, i) => `${i + 1}. ${s.name}`)].join("\n");
+  navigator.clipboard?.writeText(text).then(() => toast("Copied Top 10!")).catch(() => toast("Couldn't copy"));
+};
+startRank();
+</script>
+</body>
+</html>

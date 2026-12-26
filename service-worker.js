@@ -1,6 +1,6 @@
 // Bump CACHE_VERSION whenever precached assets change. The app shell is
 // versioned here only (no ?v= query strings to drift out of sync).
-const CACHE_VERSION = "v66";
+const CACHE_VERSION = "v67";
 const STATIC_CACHE = `anime-music-arena-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `anime-music-arena-runtime-${CACHE_VERSION}`;
 // Persistent audio cache survives app shell version bumps so Road Trip Packs stay offline.
@@ -31,6 +31,20 @@ const APP_SHELL = [
   "./js/rank-ui.js",
   "./js/aux-ui.js",
   "./js/library-ui.js",
+  "./js/games-hub.js",
+  "./js/data/shows-data.js",
+  "./js/data/fighters.js",
+  "./js/data/connections.js",
+  "./js/games/powerscale.js",
+  "./js/games/higher-lower.js",
+  "./js/games/anidle.js",
+  "./js/games/clue-quiz.js",
+  "./js/games/impostor.js",
+  "./js/games/connections.js",
+  "./js/games/poster-quiz.js",
+  "./js/games/akinator.js",
+  "./js/games/hangman.js",
+  "./js/games/audio-steps.js",
   "./icons/icon-192.svg",
   "./icons/icon-512.svg",
   "./icons/icon-192.png",

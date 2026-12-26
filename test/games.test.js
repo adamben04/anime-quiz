@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { SHOWS_DATA } from "../js/data/shows-data.js";
+import { FIGHTERS } from "../js/data/fighters.js";
+import { CONNECTIONS_BOARDS } from "../js/data/connections.js";
+import { pickPowerscaleMatch } from "../js/games/powerscale.js";
+import { compareGuess } from "../js/games/anidle.js";
+import { buildImpostorRound } from "../js/games/impostor.js";
+
+test("SHOWS_DATA has 64 unique shows with complete game metadata and https posters", () => {
+  assert.equal(SHOWS_DATA.length, 64);
+  const seen = new Set();
+  for (const s of SHOWS_DATA) {
+    assert.ok(!seen.has(s.id), `duplicate show id: ${s.id}`);
+    seen.add(s.id);
+    assert.ok(s.img.startsWith("https://"), `bad poster url for ${s.name}`);
+    assert.ok(s.year >= 1980 && s.year <= 2026, `bad year for ${s.name}: ${s.year}`);
+    assert.ok(s.malScore > 0 && s.membersM > 0 && s.episodes >= 1, `bad numeric stats for ${s.name}`);
+    assert.ok(s.studio && s.source && s.status && s.emoji && s.threeWords && s.badSummary, `missing clue fields for ${s.name}`);
+  }
+});
+
+test("FIGHTERS & pickPowerscaleMatch enforce strict tier matching", () => {
+  assert.ok(FIGHTERS.length >= 45);
+  for (let i = 0; i < 30; i += 1) {
+    const m = pickPowerscaleMatch("scale", "all");
+    assert.equal(m.left.tier, m.right.tier);
+    assert.notEqual(m.left.name, m.right.name);
+  }
+  const iq = pickPowerscaleMatch("scale", "iq");
+  assert.equal(iq.left.tier, "iq");
+  assert.equal(iq.right.tier, "iq");
+  const mcv = pickPowerscaleMatch("mcv", "all");
+  assert.equal(mcv.left.role, "mc");
+  assert.equal(mcv.right.role, "villain");
+  assert.equal(mcv.left.tier, mcv.right.tier);
+});
+
+test("CONNECTIONS_BOARDS each have 4 groups of 4 unique items", () => {
+  assert.ok(CONNECTIONS_BOARDS.length >= 3);
+  for (const board of CONNECTIONS_BOARDS) {
+    assert.equal(board.groups.length, 4);
+    const items = board.groups.flatMap((g) => g.items);
+    assert.equal(items.length, 16);
+    assert.equal(new Set(items).size, 16, `duplicate item in board ${board.name}`);
+  }
+});
+
+test("Anidle compareGuess computes exact, partial, up, and down correctly", () => {
+  const aot = SHOWS_DATA.find((s) => s.id === "aot");
+  const jjk = SHOWS_DATA.find((s) => s.id === "jjk");
+  const exact = compareGuess(aot, aot);
+  assert.equal(exact.exact, true);
+  assert.equal(exact.year.state, "ok");
+  assert.equal(exact.studio.state, "ok");
+
+  const diff = compareGuess(aot, jjk);
+  assert.equal(diff.exact, false);
+  assert.equal(diff.year.state, "up");      // 2013 < 2020
+  assert.equal(diff.episodes.state, "down"); // 94 > 47
+});
+
+test("buildImpostorRound returns 4 unique shows with 1 valid impostor", () => {
+  for (let i = 0; i < 15; i += 1) {
+    const r = buildImpostorRound();
+    assert.ok(r);
+    assert.equal(r.options.length, 4);
+    assert.equal(new Set(r.options.map((o) => o.id)).size, 4);
+    assert.ok(r.options.some((o) => o.id === r.impostorId));
+  }
+});

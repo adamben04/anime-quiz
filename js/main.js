@@ -10,6 +10,7 @@ import { initQuiz } from "./quiz-ui.js";
 import { initRank } from "./rank-ui.js";
 import { initAux } from "./aux-ui.js";
 import { initLibrary } from "./library-ui.js";
+import { initGamesHub } from "./games-hub.js";
 import { createToast, withViewTransition, createWakeLock, handleTwoStep } from "./ui.js";
 import { poolFor } from "./pool.js";
 import { startTimer, endTimer, getAllStats } from "./perf.js";
@@ -58,6 +59,12 @@ const refs = {
   championArt: $("champion-art"),
   championPlayBtn: $("champion-play"),
   championAgainBtn: $("champion-again"),
+  // games hub
+  gamesHub: $("games-hub"),
+  gamesStage: $("games-stage"),
+  gamesBackBtn: $("games-back-btn"),
+  gamesTitle: $("games-title"),
+  quizBackBtn: $("quiz-back-btn"),
   // quiz
   quizScoreHud: $("quiz-score-hud"),
   quizStreakHud: $("quiz-streak-hud"),
@@ -156,6 +163,7 @@ let quizCtrl = null;
 let rankCtrl = null;
 let auxCtrl = null;
 let libraryCtrl = null;
+let gamesCtrl = null;
 
 const ctx = {
   state,
@@ -171,6 +179,7 @@ const ctx = {
   }),
   isPeakMode: () => Boolean(state.settings.peakOnly),
   toast,
+  openScreen: (id) => switchContext(id),
   announce: (text) => { if (refs.announceEl) refs.announceEl.textContent = text; },
   isActiveScreen: (id) => state.activeScreen === id,
   libraryRender: () => libraryCtrl?.render({ force: true }),
@@ -204,6 +213,7 @@ function switchContext(screenId) {
       else btn.removeAttribute("aria-current");
     });
     if (screenId !== "arena-quiz") quizCtrl?.stop();
+    if (screenId !== "arena-games") gamesCtrl?.stop();
     if (screenId !== "arena-rank") rankCtrl?.stopPreview();
     if (screenId !== "arena-aux") auxCtrl?.stop();
     if (screenId !== "arena-bracket") bracketCtrl?.stopPreview();
@@ -223,8 +233,14 @@ function switchContext(screenId) {
 
 function bindGlobalEvents() {
   refs.navItems.forEach((btn) => {
-    btn.addEventListener("click", () => switchContext(btn.dataset.screen));
+    btn.addEventListener("click", () => {
+      if (btn.dataset.screen === "arena-games" && state.activeScreen === "arena-games") {
+        gamesCtrl?.showHub();
+      }
+      switchContext(btn.dataset.screen);
+    });
   });
+  refs.quizBackBtn?.addEventListener("click", () => switchContext("arena-games"));
 
   // Always flush pending saves immediately when iPhone backgrounds/closes the app.
   document.addEventListener("visibilitychange", () => {
@@ -254,6 +270,7 @@ function bootstrap() {
   rankCtrl = initRank(ctx);
   auxCtrl = initAux(ctx);
   libraryCtrl = initLibrary(ctx);
+  gamesCtrl = initGamesHub(ctx);
   bindGlobalEvents();
 
   if (state.corruptBackupKey) {

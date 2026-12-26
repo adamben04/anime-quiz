@@ -128,7 +128,7 @@ export async function refreshPreviewUrl(song) {
         }
       }
     }
-    const match = await findItunesMatch(song);
+    const match = await findItunesMatch(song, { skipFastPath: true });
     if (match && applyMatch(song, match)) return true;
     if (transient || (typeof navigator !== "undefined" && navigator.onLine === false)) {
       markNegCached(song, NEG_CACHE_TRANSIENT_TTL_MS);
@@ -153,6 +153,11 @@ export function upscaleArtwork(url) {
 }
 
 async function searchItunesInCountry(query, limit, country) {
+  // In browsers, iTunes Search API does not send CORS headers for fetch() on
+  // static origins — go straight to JSONP to avoid a wasted round-trip & error.
+  if (typeof document !== "undefined") {
+    return searchItunesJsonp(query, limit, country);
+  }
   const url = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=${limit}&country=${country}`;
   const text = await fetchTextWithTimeout(url, ITUNES_FETCH_TIMEOUT_MS);
   if (text) {
@@ -174,12 +179,12 @@ async function searchItunes(query, limit = 10) {
 
 // Find a confident preview for one song. Uses direct /track/:id (~60ms) when a
 // permanent deezerId is already indexed, then Deezer JSONP search, then iTunes.
-export async function findItunesMatch(song) {
+export async function findItunesMatch(song, { skipFastPath = false } = {}) {
   // 0) Fast path: direct Deezer track lookup when permanent deezerId is known.
   // Always validate the returned title/artist with pickBestPreview so a wrong
   // index ID can never silently play the wrong clip.
   const dzId = song?.deezerId || (String(song?.trackId || "").startsWith("dz:") ? String(song.trackId).slice(3) : "");
-  if (typeof document !== "undefined" && dzId) {
+  if (!skipFastPath && typeof document !== "undefined" && dzId) {
     const data = await loadJsonp(`https://api.deezer.com/track/${encodeURIComponent(dzId)}?output=jsonp`, ITUNES_FETCH_TIMEOUT_MS);
     if (data?.preview && isSafeMediaUrl(data.preview)) {
       const candidate = {

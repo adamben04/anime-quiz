@@ -20,7 +20,52 @@ export function initQuiz(ctx) {
   let choices = null;
   let tickHandle = null;
   let roundToken = 0;
+  let preloadedSong = null;
+  let preloadingId = null;
+  let preloadAudio = typeof Audio !== "undefined" ? new Audio() : null;
+  if (preloadAudio) preloadAudio.preload = "auto";
   const timer = new RoundTimer();
+
+  function isFreshClip(s) {
+    return s && isSafeMediaUrl(s.previewUrl) && !isPreviewExpired(s.previewUrl);
+  }
+
+  function warmAudioAndArt(song) {
+    if (!song) return;
+    if (song.artworkUrl && typeof Image !== "undefined") {
+      const img = new Image();
+      img.src = song.artworkUrl;
+      img.decode?.().catch(() => {});
+    }
+    if (preloadAudio && isFreshClip(song) && preloadAudio.src !== song.previewUrl) {
+      try {
+        preloadAudio.src = song.previewUrl;
+        preloadAudio.load();
+      } catch { /* ignore */ }
+    }
+  }
+
+  function preloadNext(pool) {
+    if (!pool?.length || preloadingId) return;
+    const maxRecent = Math.min(40, Math.max(2, Math.floor(pool.length * 0.65)));
+    const freshPool = pool.filter(isFreshClip);
+    const pickFrom = freshPool.length >= 2 ? freshPool : pool;
+    const candidate = pickQuizSong(pickFrom, stats.lastSongId, Math.random, stats.recentSongIds.slice(-maxRecent));
+    if (!candidate || candidate.id === currentSong?.id) return;
+    if (isFreshClip(candidate)) {
+      preloadedSong = candidate;
+      warmAudioAndArt(candidate);
+      return;
+    }
+    preloadingId = candidate.id;
+    refreshPreviewUrl(candidate).then((ok) => {
+      if (ok && isFreshClip(candidate)) {
+        preloadedSong = candidate;
+        warmAudioAndArt(candidate);
+        ctx.save({ scope: "songs", debounce: true });
+      }
+    }).catch(() => {}).finally(() => { preloadingId = null; });
+  }
 
   function setStatus(text) {
     refs.quizStatus.textContent = text;
@@ -155,7 +200,18 @@ export function initQuiz(ctx) {
       stats.recentSongIds = stats.recentSongIds.slice(-maxRecent);
     }
 
-    const song = pickQuizSong(pool, stats.lastSongId, Math.random, stats.recentSongIds);
+    // Use already-warmed song when it's still in the current pool; otherwise prefer fresh clips.
+    const poolIds = new Set(pool.map((s) => s.id));
+    let song = null;
+    if (preloadedSong && poolIds.has(preloadedSong.id) && isFreshClip(preloadedSong) && preloadedSong.id !== stats.lastSongId) {
+      song = preloadedSong;
+      preloadedSong = null;
+    } else {
+      preloadedSong = null;
+      const freshPool = pool.filter(isFreshClip);
+      const pickFrom = freshPool.length >= 2 ? freshPool : pool;
+      song = pickQuizSong(pickFrom, stats.lastSongId, Math.random, stats.recentSongIds);
+    }
     if (!song) {
       phase = "idle";
       setStatus("No clips ready — tap SONGS");
@@ -163,7 +219,17 @@ export function initQuiz(ctx) {
       return;
     }
 
-    if (!isSafeMediaUrl(song.previewUrl) || isPreviewExpired(song.previewUrl)) {
+    // Show choices right away so the screen never sits blank while loading audio.
+    choices = buildChoices(song, pool);
+    if (song.artworkUrl) {
+      const preloadImg = new Image();
+      preloadImg.src = song.artworkUrl;
+      preloadImg.decode?.().catch(() => {});
+      refs.revealArt.src = song.artworkUrl;
+    }
+    renderChoices();
+
+    if (!isFreshClip(song)) {
       setStatus("Loading clip…");
       await refreshPreviewUrl(song);
       if (token !== roundToken) return;
@@ -186,20 +252,13 @@ export function initQuiz(ctx) {
     if (stats.recentSongIds.length > maxRecent) stats.recentSongIds.shift();
     stats.round += 1;
     song.quizSeen = (song.quizSeen || 0) + 1;
-    choices = buildChoices(song, pool);
-    // Preload & decode reveal artwork immediately so it appears instantaneously after guessing.
-    if (song.artworkUrl) {
-      const preloadImg = new Image();
-      preloadImg.src = song.artworkUrl;
-      preloadImg.decode?.().catch(() => {});
-      refs.revealArt.src = song.artworkUrl;
-    }
     ctx.save({ scope: ["songs", "meta"] });
 
     renderHud();
-    renderChoices();
     setStatus("Listening…");
     updateControls();
+    // Kick off prefetch for the NEXT round while this one plays.
+    preloadNext(pool);
 
     cancelFade(audio);
     audio.src = song.previewUrl;

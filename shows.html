@@ -144,7 +144,6 @@
       <div class="sizes" id="b-sizes">
         <button type="button" class="size-btn" data-size="32" aria-pressed="true">32</button>
         <button type="button" class="size-btn" data-size="64" aria-pressed="false">64</button>
-        <button type="button" class="size-btn" data-size="128" aria-pressed="false">128</button>
       </div>
       <div class="gate" id="b-gate">
         <button type="button" class="show-card" id="b-left">
@@ -210,9 +209,8 @@
 const SHOWS = [
   ["One Piece","Shonen / Adventure","1999"], ["Attack on Titan","Action / Dark","2013"],
   ["Hunter x Hunter","Shonen / Adventure","2011"], ["Fullmetal Alchemist: Brotherhood","Shonen / Adventure","2009"],
-  ["Death Note","Thriller / Mystery","2006"], ["Naruto Shippuden","Shonen / Action","2007"],
-  ["Naruto","Shonen / Action","2002"], ["Bleach","Shonen / Action","2004"],
-  ["Bleach: TYBW","Shonen / Action","2022"], ["Jujutsu Kaisen","Shonen / Action","2020"],
+  ["Death Note","Thriller / Mystery","2006"], ["Naruto","Shonen / Action","2002"],
+  ["Bleach","Shonen / Action","2004"], ["Jujutsu Kaisen","Shonen / Action","2020"],
   ["Demon Slayer","Shonen / Action","2019"], ["Chainsaw Man","Action / Dark","2022"],
   ["Vinland Saga","Seinen / Drama","2019"], ["Code Geass","Mecha / Thriller","2006"],
   ["Steins;Gate","Sci-Fi / Thriller","2011"], ["Gurren Lagann","Mecha / Hype","2007"],
@@ -223,7 +221,6 @@ const SHOWS = [
   ["Yu Yu Hakusho","Shonen / Classic","1992"], ["JoJo's Bizarre Adventure","Shonen / Action","2012"],
   ["Gintama","Comedy / Action","2006"], ["Haikyuu!!","Sports / Drama","2014"],
   ["Kuroko's Basketball","Sports / Hype","2012"], ["Blue Lock","Sports / Hype","2022"],
-  ["Run with the Wind","Sports / Drama","2018"], ["Ping Pong the Animation","Sports / Drama","2014"],
   ["Solo Leveling","Action / Fantasy","2024"], ["DAN DA DAN","Action / Comedy","2024"],
   ["Frieren: Beyond Journey's End","Fantasy / Drama","2023"], ["Bocchi the Rock!","Comedy / Music","2022"],
   ["Oshi no Ko","Drama / Mystery","2023"], ["Spy x Family","Comedy / Action","2022"],
@@ -231,47 +228,17 @@ const SHOWS = [
   ["Neon Genesis Evangelion","Mecha / Psych","1995"], ["Berserk (1997)","Seinen / Dark","1997"],
   ["Monster","Thriller / Seinen","2004"], ["Parasyte","Sci-Fi / Horror","2014"],
   ["Tokyo Ghoul","Dark / Action","2014"], ["Erased","Thriller / Mystery","2016"],
-  ["The Promised Neverland (S1)","Thriller / Mystery","2019"], ["Death Parade","Drama / Psych","2015"],
-  ["Banana Fish","Drama / Crime","2018"], ["Great Pretender","Crime / Comedy","2020"],
-  ["Mushishi","Slice of Life / Mystery","2005"], ["Violet Evergarden","Drama / Fantasy","2018"],
-  ["Your Lie in April","Drama / Music","2014"], ["Anohana","Drama / Feels","2011"],
-  ["A Silent Voice","Movie / Drama","2016"], ["Your Name","Movie / Romance","2016"],
-  ["Spirited Away","Movie / Ghibli","2001"], ["Howl's Moving Castle","Movie / Ghibli","2004"],
-  ["Princess Mononoke","Movie / Ghibli","1997"], ["My Neighbor Totoro","Movie / Ghibli","1988"],
-  ["Wolf Children","Movie / Drama","2012"], ["I Want to Eat Your Pancreas","Movie / Drama","2018"],
-  ["Grave of the Fireflies","Movie / Drama","1988"], ["Weathering With You","Movie / Romance","2019"],
-  ["Suzume","Movie / Fantasy","2022"], ["Made in Abyss","Fantasy / Dark","2017"],
-  ["Re:Zero","Isekai / Thriller","2016"], ["Mushoku Tensei","Isekai / Fantasy","2021"],
-  ["Konosuba","Isekai / Comedy","2016"], ["The Rising of the Shield Hero","Isekai / Fantasy","2019"],
+  ["The Promised Neverland","Thriller / Mystery","2019"], ["Death Parade","Drama / Psych","2015"],
+  ["Violet Evergarden","Drama / Fantasy","2018"], ["Your Lie in April","Drama / Music","2014"],
+  ["Anohana","Drama / Feels","2011"], ["A Silent Voice","Movie / Drama","2016"],
+  ["Your Name","Movie / Romance","2016"], ["Spirited Away","Movie / Ghibli","2001"],
+  ["Howl's Moving Castle","Movie / Ghibli","2004"], ["Princess Mononoke","Movie / Ghibli","1997"],
+  ["Made in Abyss","Fantasy / Dark","2017"], ["Re:Zero","Isekai / Thriller","2016"],
+  ["Mushoku Tensei","Isekai / Fantasy","2021"], ["Konosuba","Isekai / Comedy","2016"],
   ["Sword Art Online","Action / Isekai","2012"], ["No Game No Life","Isekai / Mind Games","2014"],
   ["Dr. Stone","Sci-Fi / Shonen","2019"], ["Fire Force","Shonen / Action","2019"],
   ["Assassination Classroom","Comedy / Action","2015"], ["Fairy Tail","Shonen / Adventure","2009"],
-  ["Seven Deadly Sins","Shonen / Fantasy","2014"], ["Magi","Shonen / Adventure","2012"],
-  ["Kill la Kill","Action / Hype","2013"], ["Soul Eater","Shonen / Action","2008"],
-  ["Durarara!!","Urban / Mystery","2010"], ["Baccano!","Crime / Classic","2007"],
-  ["Black Lagoon","Action / Crime","2006"], ["91 Days","Crime / Drama","2016"],
-  ["Terror in Resonance","Thriller / Drama","2014"], ["Devilman Crybaby","Dark / Action","2018"],
-  ["Dorohedoro","Dark / Weird","2020"], ["Akudama Drive","Action / Sci-Fi","2020"],
-  ["Dororo","Action / Dark","2019"], ["Golden Kamuy","Action / Adventure","2018"],
-  ["Hellsing Ultimate","Action / Dark","2006"], ["Rainbow","Drama / Seinen","2010"],
-  ["Noragami","Action / Supernatural","2014"], ["Classroom of the Elite","Psych / School","2017"],
-  ["Angel Beats!","Drama / Comedy","2010"], ["Toradora!","Rom-Com","2008"],
-  ["Steins;Gate 0","Sci-Fi / Thriller","2018"], ["86 -Eighty Six-","Mecha / Drama","2021"],
-  ["Odd Taxi","Mystery / Drama","2021"], ["Pluto","Sci-Fi / Thriller","2023"],
-  ["The Apothecary Diaries","Mystery / Drama","2023"], ["Kaiju No. 8","Action / Shonen","2024"],
-  ["Hell's Paradise","Action / Dark","2023"], ["Mashle","Comedy / Shonen","2023"],
-  ["Zom 100","Comedy / Action","2023"], ["Tokyo Revengers","Action / Time","2021"],
-  ["Ranking of Kings","Fantasy / Drama","2021"], ["To Your Eternity","Fantasy / Drama","2021"],
-  ["Summer Time Rendering","Mystery / Thriller","2022"], ["Call of the Night","Supernatural / Chill","2022"],
-  ["BEASTARS","Drama / Mystery","2019"], ["BNA","Action / Comedy","2020"],
-  ["FLCL","Action / Classic","2000"], ["Guilty Crown","Action / Sci-Fi","2011"],
-  ["Akame ga Kill!","Action / Dark","2014"], ["Seraph of the End","Action / Dark","2015"],
-  ["The Devil Is a Part-Timer!","Comedy / Fantasy","2013"], ["Tower of God","Action / Fantasy","2020"],
-  ["Digimon Adventure","Classic / Adventure","1999"], ["Pokemon","Classic / Adventure","1997"],
-  ["Yu-Gi-Oh!","Classic / Card","2000"], ["Boruto","Shonen / Action","2017"],
-  ["Hajime no Ippo","Sports / Classic","2000"], ["Slam Dunk","Sports / Classic","1993"],
-  ["Psycho-Pass","Sci-Fi / Thriller","2012"], ["Madoka Magica","Dark / Classic","2011"],
-  ["Food Wars!","Shonen / Comedy","2015"], ["Girls' Last Tour","Slice of Life","2017"],
+  ["Seven Deadly Sins","Shonen / Fantasy","2014"], ["Tokyo Revengers","Action / Time","2021"],
 ].map(([name, genre, year], i) => ({ id: i, name, genre, year }));
 
 const shuffle = (arr) => {
@@ -316,7 +283,7 @@ function labelRound(n) {
   if (n === 8) return "QUARTERFINALS";
   return `ROUND OF ${n}`;
 }
-function saveB() { try { localStorage.setItem("shows-bracket-v1", JSON.stringify(bState)); } catch {} }
+function saveB() { try { localStorage.setItem("shows-bracket-v2", JSON.stringify(bState)); } catch {} }
 function startBracket(size = 32) {
   const pool = shuffle(SHOWS).slice(0, Math.min(size, SHOWS.length));
   bState = { size: pool.length, round: pool.map(x => x.id), next: [], idx: 0, champ: null, hist: [] };
@@ -384,7 +351,7 @@ document.querySelectorAll(".size-btn").forEach(btn =>
   btn.onclick = () => startBracket(Number(btn.dataset.size)));
 
 try {
-  const saved = JSON.parse(localStorage.getItem("shows-bracket-v1") || "null");
+  const saved = JSON.parse(localStorage.getItem("shows-bracket-v2") || "null");
   bState = saved && Array.isArray(saved.round) ? saved : null;
 } catch {}
 if (!bState) startBracket(32); else renderB();

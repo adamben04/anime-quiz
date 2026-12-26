@@ -11,6 +11,7 @@ import { initRank } from "./rank-ui.js";
 import { initAux } from "./aux-ui.js";
 import { initLibrary } from "./library-ui.js";
 import { initGamesHub } from "./games-hub.js";
+import { initShowsBracket, initShowsRank } from "./shows-ui.js";
 import { createToast, withViewTransition, createWakeLock, handleTwoStep } from "./ui.js";
 import { poolFor } from "./pool.js";
 import { startTimer, endTimer, getAllStats } from "./perf.js";
@@ -36,6 +37,11 @@ const refs = {
   bracketEraBtn: $("bracket-era-btn"),
   bracketPeakBtn: $("bracket-peak-btn"),
   bracketBlindBtn: $("bracket-blind-btn"),
+  bracketModeSongs: $("bracket-mode-songs"),
+  bracketModeShows: $("bracket-mode-shows"),
+  bracketSongsModes: $("bracket-songs-modes"),
+  bracketSongsSizes: $("bracket-songs-sizes"),
+  bracketShowsWrap: $("bracket-shows-wrap"),
   bracketRoundBar: $("bracket-round-bar"),
   bracketSizeChips: [...document.querySelectorAll("[data-size]")],
   bracketGate: $("bracket-gate"),
@@ -89,6 +95,10 @@ const refs = {
   // blind rank 1-10
   rankProgressHud: $("rank-progress-hud"),
   rankNewBtn: $("rank-new-btn"),
+  rankModeSongs: $("rank-mode-songs"),
+  rankModeShows: $("rank-mode-shows"),
+  rankSongsWrap: $("rank-songs-wrap"),
+  rankShowsWrap: $("rank-shows-wrap"),
   rankCurrentCard: $("rank-current-card"),
   rankArt: $("rank-art"),
   rankTitle: $("rank-title"),
@@ -271,7 +281,49 @@ function bootstrap() {
   auxCtrl = initAux(ctx);
   libraryCtrl = initLibrary(ctx);
   gamesCtrl = initGamesHub(ctx);
+  const showsBracketCtrl = initShowsBracket(refs.bracketShowsWrap, { toast });
+  const showsRankCtrl = initShowsRank(refs.rankShowsWrap, { toast });
   bindGlobalEvents();
+
+  // Songs | Shows toggle on Bracket
+  function setBracketMode(mode) {
+    const isShows = mode === "shows";
+    refs.bracketModeSongs?.setAttribute("aria-pressed", String(!isShows));
+    refs.bracketModeShows?.setAttribute("aria-pressed", String(isShows));
+    if (refs.bracketSongsModes) refs.bracketSongsModes.hidden = isShows;
+    if (refs.bracketSongsSizes) refs.bracketSongsSizes.hidden = isShows;
+    if (refs.bracketGate) refs.bracketGate.hidden = isShows || (state.bracket?.phase === "champion");
+    if (refs.championCard) refs.championCard.hidden = isShows || (state.bracket?.phase !== "champion");
+    if (refs.bracketActions) refs.bracketActions.hidden = isShows || !state.bracket || state.bracket.phase === "empty";
+    if (refs.bracketShowsWrap) refs.bracketShowsWrap.hidden = !isShows;
+    if (isShows) {
+      bracketCtrl?.stopPreview();
+      if (refs.bracketRoundHud) refs.bracketRoundHud.textContent = "SHOWS";
+      if (refs.bracketMatchHud) refs.bracketMatchHud.textContent = "64";
+      showsBracketCtrl.render();
+    } else {
+      bracketCtrl?.render();
+    }
+  }
+  refs.bracketModeSongs?.addEventListener("click", () => setBracketMode("songs"));
+  refs.bracketModeShows?.addEventListener("click", () => setBracketMode("shows"));
+
+  // Songs | Shows toggle on Rank
+  function setRankMode(mode) {
+    const isShows = mode === "shows";
+    refs.rankModeSongs?.setAttribute("aria-pressed", String(!isShows));
+    refs.rankModeShows?.setAttribute("aria-pressed", String(isShows));
+    if (refs.rankSongsWrap) refs.rankSongsWrap.hidden = isShows;
+    if (refs.rankShowsWrap) refs.rankShowsWrap.hidden = !isShows;
+    if (refs.rankProgressHud) refs.rankProgressHud.hidden = isShows;
+    if (refs.rankNewBtn) refs.rankNewBtn.hidden = isShows;
+    if (isShows) {
+      rankCtrl?.stopPreview();
+      showsRankCtrl.render();
+    }
+  }
+  refs.rankModeSongs?.addEventListener("click", () => setRankMode("songs"));
+  refs.rankModeShows?.addEventListener("click", () => setRankMode("shows"));
 
   if (state.corruptBackupKey) {
     toast("Recovered from damaged save (backup preserved)", { sticky: false });

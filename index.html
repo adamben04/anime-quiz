@@ -44,13 +44,20 @@
         <div class="bracket-progress-fill" id="bracket-round-bar"></div>
       </div>
 
-      <div class="mode-strip">
+      <div class="mode-strip" id="bracket-type-strip">
+        <div class="seg-toggle" role="group" aria-label="Bracket type">
+          <button type="button" class="seg-toggle-btn" id="bracket-mode-songs" aria-pressed="true">Songs</button>
+          <button type="button" class="seg-toggle-btn" id="bracket-mode-shows" aria-pressed="false">Shows</button>
+        </div>
+      </div>
+
+      <div class="mode-strip" id="bracket-songs-modes">
         <button type="button" class="top-pill era-pill" id="bracket-era-btn" title="Filter era">ALL</button>
         <button type="button" class="top-pill peak-pill" id="bracket-peak-btn" aria-pressed="false" title="Top mainstream hits only">PEAK</button>
         <button type="button" class="top-pill blind-pill" id="bracket-blind-btn" aria-pressed="false" title="Hide title, anime & cover art">BLIND</button>
       </div>
 
-      <div class="size-strip" role="group" aria-label="Bracket size">
+      <div class="size-strip" id="bracket-songs-sizes" role="group" aria-label="Bracket size">
         <button type="button" class="size-chip" data-size="32" aria-pressed="true">32</button>
         <button type="button" class="size-chip" data-size="64" aria-pressed="false">64</button>
         <button type="button" class="size-chip" data-size="128" aria-pressed="false">128</button>
@@ -97,6 +104,7 @@
           <button type="button" class="action-btn primary" id="champion-again">NEW BRACKET</button>
         </div>
       </div>
+      <div id="bracket-shows-wrap" class="shows-wrap" hidden></div>
     </section>
 
     <!-- ========== GAMES HUB ========== -->
@@ -106,7 +114,6 @@
           <button type="button" class="icon-pill" id="games-back-btn" hidden>← Games</button>
           <h1 class="top-title" id="games-title">GAMES</h1>
         </div>
-        <a class="icon-pill" href="./shows.html" style="text-decoration:none;display:inline-flex;align-items:center">Shows</a>
       </header>
       <div class="games-body">
         <div id="games-hub" class="games-hub"></div>
@@ -168,12 +175,18 @@
           <span class="top-pill accent" id="rank-progress-hud">1 / 10</span>
         </div>
         <div class="top-bar-right">
-          <a class="icon-pill" href="./shows.html" style="text-decoration:none;display:inline-flex;align-items:center">Shows</a>
           <button type="button" class="icon-pill" id="rank-new-btn">New</button>
         </div>
       </header>
 
-      <div class="rank-body">
+      <div class="mode-strip">
+        <div class="seg-toggle" role="group" aria-label="Rank type">
+          <button type="button" class="seg-toggle-btn" id="rank-mode-songs" aria-pressed="true">Songs</button>
+          <button type="button" class="seg-toggle-btn" id="rank-mode-shows" aria-pressed="false">Shows</button>
+        </div>
+      </div>
+
+      <div class="rank-body" id="rank-songs-wrap">
         <article class="rank-current-card" id="rank-current-card">
           <img class="card-art" id="rank-art" alt="" decoding="async" hidden>
           <div class="card-scrim" aria-hidden="true"></div>
@@ -192,6 +205,7 @@
           <button type="button" class="action-btn primary" id="rank-again-btn">NEW 10</button>
         </div>
       </div>
+      <div id="rank-shows-wrap" class="shows-wrap" hidden></div>
     </section>
 
     <!-- ========== AUX PARTY ========== -->

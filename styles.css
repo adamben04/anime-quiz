@@ -1481,3 +1481,39 @@ html[data-theme="light"] .conn-solved { color: #0f172a; }
   font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
   background: var(--surface); border: 1px solid var(--border); color: var(--muted);
 }
+
+/* ===== EMBEDDED SHOWS MODE (Songs | Shows toggle) ===== */
+.seg-toggle {
+  display: inline-flex; padding: 3px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border); gap: 2px;
+}
+.seg-toggle-btn {
+  min-height: 36px; min-width: 82px; padding: 0 16px; border-radius: 999px;
+  border: none; background: transparent; color: var(--muted);
+  font-family: var(--font-display); font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.seg-toggle-btn[aria-pressed="true"] {
+  background: var(--text); color: var(--bg);
+}
+
+.shows-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.shows-embed { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 10px 14px 14px; }
+.shows-embed-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.shows-embed-actions { display: flex; gap: 6px; }
+.shows-gate { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.shows-card { flex: 1; min-height: 185px; }
+.shows-card-name {
+  font-family: var(--font-display); font-size: clamp(22px, 6vw, 29px);
+  font-weight: 700; line-height: 1.06; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,0.8);
+}
+.shows-card-meta { font-size: 12px; font-weight: 700; color: #ff9ab6; text-shadow: 0 1px 8px rgba(0,0,0,0.8); }
+
+.shows-rank-cur {
+  display: flex; align-items: center; gap: 12px; padding: 12px;
+  border-radius: 16px; background: var(--surface); border: 1px solid var(--border);
+}
+.shows-rank-poster { width: 62px; height: 90px; border-radius: 8px; object-fit: cover; flex: 0 0 auto; }
+.shows-rank-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.shows-rank-name { font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1.1; }
+.shows-rank-meta { font-size: 12px; font-weight: 700; color: var(--coral); }
+.shows-slot-thumb { width: 30px; height: 42px; border-radius: 5px; object-fit: cover; flex: 0 0 auto; }

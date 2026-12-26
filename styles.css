@@ -981,8 +981,8 @@ textarea.field { padding: 10px 12px; resize: vertical; }
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
   z-index: 100;
   view-transition-name: bottom-nav;
 }
@@ -1163,6 +1163,134 @@ textarea.field { padding: 10px 12px; resize: vertical; }
   .timer-digits { font-size: 30px; }
   .quiz-choices { flex: 1; grid-template-columns: 1fr 1fr; }
   .quiz-footer { flex-direction: column; width: 120px; margin-top: 0; }
+}
+
+/* Blind 1–10 Ranking */
+.rank-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 14px 12px;
+}
+.rank-current-card {
+  position: relative;
+  min-height: 118px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px;
+}
+.rank-current-info {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.rank-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #f8fafc;
+  overflow-wrap: anywhere;
+}
+.rank-anime {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  color: #ff9ab6;
+  overflow-wrap: anywhere;
+}
+.rank-artist {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(245, 247, 255, 0.85);
+}
+.rank-play-btn {
+  position: relative;
+  bottom: auto;
+  right: auto;
+  flex: 0 0 auto;
+  min-height: 46px;
+  min-width: 96px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.rank-slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  flex: 1;
+  align-content: start;
+}
+.rank-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
+}
+.rank-slot:active:not(:disabled) { transform: scale(0.97); }
+.rank-slot.is-filled {
+  border-style: solid;
+  border-color: rgba(255, 61, 113, 0.35);
+  background: rgba(255, 61, 113, 0.08);
+  cursor: default;
+}
+.rank-num {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--coral);
+  min-width: 22px;
+  text-align: center;
+}
+.rank-slot-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+.rank-slot-title {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rank-slot-anime {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ff8fb0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-theme="light"] .rank-slot-anime { color: #be123c; }
+.rank-slot-empty {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.rank-done-actions {
+  display: flex;
+  gap: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {

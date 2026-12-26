@@ -1,6 +1,6 @@
 // Bump CACHE_VERSION whenever precached assets change. The app shell is
 // versioned here only (no ?v= query strings to drift out of sync).
-const CACHE_VERSION = "v55";
+const CACHE_VERSION = "v56";
 const STATIC_CACHE = `anime-music-arena-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `anime-music-arena-runtime-${CACHE_VERSION}`;
 
@@ -22,6 +22,7 @@ const APP_SHELL = [
   "./js/ui.js",
   "./js/bracket-ui.js",
   "./js/quiz-ui.js",
+  "./js/rank-ui.js",
   "./js/aux-ui.js",
   "./js/library-ui.js",
   "./icons/icon-192.svg",

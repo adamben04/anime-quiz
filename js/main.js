@@ -7,6 +7,7 @@ import { DEEZER_INDEX } from "./deezer-index.js";
 import { isSafeMediaUrl } from "./api.js";
 import { initBracket } from "./bracket-ui.js";
 import { initQuiz } from "./quiz-ui.js";
+import { initRank } from "./rank-ui.js";
 import { initAux } from "./aux-ui.js";
 import { initLibrary } from "./library-ui.js";
 import { createFlash, createToast, withViewTransition, createWakeLock } from "./ui.js";
@@ -76,6 +77,19 @@ const refs = {
   revealMeta: $("reveal-meta"),
   revealPoints: $("reveal-points"),
   revealArt: $("reveal-art"),
+  // blind rank 1-10
+  rankProgressHud: $("rank-progress-hud"),
+  rankNewBtn: $("rank-new-btn"),
+  rankCurrentCard: $("rank-current-card"),
+  rankArt: $("rank-art"),
+  rankTitle: $("rank-title"),
+  rankAnime: $("rank-anime"),
+  rankArtist: $("rank-artist"),
+  rankPlayBtn: $("rank-play-btn"),
+  rankSlots: $("rank-slots"),
+  rankDoneActions: $("rank-done-actions"),
+  rankCopyBtn: $("rank-copy-btn"),
+  rankAgainBtn: $("rank-again-btn"),
   // aux party
   auxEraBtn: $("aux-era-btn"),
   auxPeakBtn: $("aux-peak-btn"),
@@ -137,6 +151,7 @@ const wakeLock = createWakeLock();
 
 let bracketCtrl = null;
 let quizCtrl = null;
+let rankCtrl = null;
 let auxCtrl = null;
 let libraryCtrl = null;
 
@@ -224,6 +239,7 @@ function switchContext(screenId) {
       else btn.removeAttribute("aria-current");
     });
     if (screenId !== "arena-quiz") quizCtrl?.stop();
+    if (screenId !== "arena-rank") rankCtrl?.stopPreview();
     if (screenId !== "arena-aux") auxCtrl?.stop();
     if (screenId !== "arena-bracket") bracketCtrl?.stopPreview();
     if (screenId !== "arena-library") libraryCtrl?.stopPreview();
@@ -234,6 +250,9 @@ function switchContext(screenId) {
   else wakeLock.request();
   if (screenId === "arena-quiz" && quizCtrl?.phase === "idle") {
     quizCtrl.startRound();
+  }
+  if (screenId === "arena-rank" && !rankCtrl?.hasActive) {
+    rankCtrl?.startNew();
   }
 }
 
@@ -247,6 +266,7 @@ function bindGlobalEvents() {
     if (document.hidden) {
       flushSave();
       bracketCtrl?.stopPreview();
+      rankCtrl?.stopPreview();
       quizCtrl?.pauseForVisibility();
       auxCtrl?.stop();
     }
@@ -266,6 +286,7 @@ function bootstrap() {
 
   bracketCtrl = initBracket(ctx);
   quizCtrl = initQuiz(ctx);
+  rankCtrl = initRank(ctx);
   auxCtrl = initAux(ctx);
   libraryCtrl = initLibrary(ctx);
   bindGlobalEvents();

@@ -6,7 +6,7 @@
 import { fuzzyEquals, normalizeText, shuffleArray, weightedPick } from "./util.js";
 import { coreTitle } from "./songs.js";
 
-export const QUIZ_TIME_LIMIT_MS = 20000;
+export const QUIZ_TIME_LIMIT_MS = 15000;
 export const HINT_COST = 5; // points deducted from the round's potential
 export const ELIMINATE_COST = 10;
 

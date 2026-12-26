@@ -299,50 +299,11 @@ function bootstrap() {
     const cur = state.settings.eraFilter || "all";
     const next = ERA_ORDER[(ERA_ORDER.indexOf(cur) + 1) % ERA_ORDER.length];
     state.settings.eraFilter = next;
-    saveState(state);
-    function syncPeakButtons() {
-    const on = Boolean(state.settings.peakOnly);
-    for (const btn of [refs.bracketPeakBtn, refs.quizPeakBtn, refs.auxPeakBtn]) {
-      if (!btn) continue;
-      btn.setAttribute("aria-pressed", String(on));
-      btn.classList.toggle("is-peak-on", on);
-    }
-  }
-  function togglePeak() {
-    state.settings.peakOnly = !state.settings.peakOnly;
     saveState(state, { scope: "meta" });
-    syncPeakButtons();
-    toast(state.settings.peakOnly ? "PEAK mode ON (top hits)" : "PEAK mode OFF (all songs)");
-  }
-  refs.bracketPeakBtn?.addEventListener("click", () => {
-    togglePeak();
-    bracketCtrl?.restart();
-  });
-  refs.quizPeakBtn?.addEventListener("click", () => {
-    togglePeak();
-    if (state.activeScreen === "arena-quiz") quizCtrl?.startRound();
-  });
-  refs.auxPeakBtn?.addEventListener("click", () => {
-    togglePeak();
-    if (state.activeScreen === "arena-aux") auxCtrl?.nextTrack();
-  });
-  syncPeakButtons();
-  syncEraButtons();
+    syncEraButtons();
     bracketCtrl?.render();
     toast(next === "all" ? "All eras" : `${next.toUpperCase()} mode`);
   }
-  refs.bracketEraBtn?.addEventListener("click", () => {
-    cycleEra();
-    bracketCtrl?.restart();
-  });
-  refs.quizEraBtn?.addEventListener("click", () => {
-    cycleEra();
-    if (state.activeScreen === "arena-quiz") quizCtrl?.startRound();
-  });
-  refs.auxEraBtn?.addEventListener("click", () => {
-    cycleEra();
-    if (state.activeScreen === "arena-aux") auxCtrl?.nextTrack();
-  });
   function syncPeakButtons() {
     const on = Boolean(state.settings.peakOnly);
     for (const btn of [refs.bracketPeakBtn, refs.quizPeakBtn, refs.auxPeakBtn]) {
@@ -357,6 +318,18 @@ function bootstrap() {
     syncPeakButtons();
     toast(state.settings.peakOnly ? "PEAK mode ON (top hits)" : "PEAK mode OFF (all songs)");
   }
+  refs.bracketEraBtn?.addEventListener("click", () => {
+    cycleEra();
+    bracketCtrl?.restart();
+  });
+  refs.quizEraBtn?.addEventListener("click", () => {
+    cycleEra();
+    if (state.activeScreen === "arena-quiz") quizCtrl?.startRound();
+  });
+  refs.auxEraBtn?.addEventListener("click", () => {
+    cycleEra();
+    if (state.activeScreen === "arena-aux") auxCtrl?.nextTrack();
+  });
   refs.bracketPeakBtn?.addEventListener("click", () => {
     togglePeak();
     bracketCtrl?.restart();
@@ -369,8 +342,8 @@ function bootstrap() {
     togglePeak();
     if (state.activeScreen === "arena-aux") auxCtrl?.nextTrack();
   });
-  syncPeakButtons();
   syncEraButtons();
+  syncPeakButtons();
 
   bracketCtrl.render();
   quizCtrl.renderHud();

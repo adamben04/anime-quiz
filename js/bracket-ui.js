@@ -323,7 +323,12 @@ export function initBracket(ctx) {
     const requested = sizeOverride || state.settings.bracketSize || 32;
     state.settings.bracketSize = requested;
     const pool = bracketPoolIds();
-    const ids = pickTournamentIds(pool, requested);
+    // In PEAK mode, take the TOP N most popular songs (pool is pre-sorted by Deezer rank)
+    // before shuffling them into the bracket so every round is a crowd-pleaser.
+    const sourcePool = ctx.isPeakMode?.()
+      ? pool.slice(0, Math.min(requested, pool.length))
+      : pool;
+    const ids = pickTournamentIds(sourcePool, requested);
     state.bracket = newTournament(state.bracket, ids);
     ctx.save();
     render();

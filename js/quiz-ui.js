@@ -145,8 +145,9 @@ export function initQuiz(ctx) {
     phase = "loading";
     updateControls();
 
-    const pool = await ensurePlayable(token);
-    if (!pool || token !== roundToken) return;
+    const rawPool = await ensurePlayable(token);
+    if (!rawPool || token !== roundToken) return;
+    const pool = ctx.isPeakMode?.() ? rawPool.slice(0, Math.min(100, rawPool.length)) : rawPool;
 
     const maxRecent = Math.min(40, Math.max(2, Math.floor(pool.length * 0.65)));
     if (stats.recentSongIds.length > maxRecent) {

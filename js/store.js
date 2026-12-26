@@ -17,6 +17,7 @@ export function defaultSettings() {
     quizStartAt: 0,
     bracketSize: 32,
     eraFilter: "all",
+    peakOnly: false,
   };
 }
 

@@ -61,12 +61,15 @@ export function scoreCandidate(song, result) {
 
 // Returns { result, score } for the best acceptable result, else null.
 export function pickBestPreview(song, results, isSafe = () => true) {
+  const hasWantedArtist = Boolean(song?.artist && song.artist.toLowerCase() !== "unknown artist");
   let best = null;
   for (const result of results || []) {
     const url = result.previewUrl || "";
     if (!url || !isSafe(url)) continue;
-    const { score, titleScore } = scoreCandidate(song, result);
+    const { score, titleScore, artistScore } = scoreCandidate(song, result);
     if (score < MIN_MATCH_SCORE || titleScore < 30) continue;
+    // Never accept a completely wrong artist (covers, music-box, unrelated tracks with same title).
+    if (hasWantedArtist && artistScore < 10) continue;
     if (!best || score > best.score) best = { result, score };
   }
   return best;

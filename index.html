@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://api.deezer.com">
 <link rel="preconnect" href="https://cdns-images.dzcdn.net" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=45">
+<link rel="stylesheet" href="./styles.css?v=46">
 </head>
 <body>
 
@@ -36,6 +36,7 @@
           <h1 class="top-title" id="bracket-round-hud">ROUND OF 16</h1>
           <span class="top-pill" id="bracket-match-hud">1 / 8</span>
           <button type="button" class="top-pill era-pill" id="bracket-era-btn" title="Filter era">ALL</button>
+          <button type="button" class="top-pill peak-pill" id="bracket-peak-btn" aria-pressed="false" title="Top mainstream hits only">PEAK</button>
         </div>
         <div class="top-bar-right" id="bracket-actions">
           <button type="button" class="icon-pill" id="btn-undo-vote" aria-label="Undo last vote" title="Undo">↩</button>
@@ -104,6 +105,7 @@
           <span class="top-title" id="quiz-score-hud">0 PTS</span>
           <span class="top-pill accent" id="quiz-streak-hud">🔥 0</span>
           <button type="button" class="top-pill era-pill" id="quiz-era-btn" title="Filter era">ALL</button>
+          <button type="button" class="top-pill peak-pill" id="quiz-peak-btn" aria-pressed="false" title="Top mainstream hits only">PEAK</button>
         </div>
         <span class="top-pill" id="quiz-round-hud"></span>
       </header>
@@ -146,6 +148,7 @@
         <div class="top-bar-left">
           <h1 class="top-title" id="aux-heading">AUX PARTY</h1>
           <button type="button" class="top-pill era-pill" id="aux-era-btn" title="Filter era">ALL</button>
+          <button type="button" class="top-pill peak-pill" id="aux-peak-btn" aria-pressed="false" title="Top mainstream hits only">PEAK</button>
         </div>
         <button type="button" class="icon-pill" id="aux-reset-scores">Reset</button>
       </header>
@@ -306,6 +309,6 @@
 <audio id="quiz-audio" preload="none"></audio>
 <audio id="preview-audio" preload="none"></audio>
 <noscript><p style="padding:20px;font-family:sans-serif;color:#fff">Enable JavaScript to use Anime Aux.</p></noscript>
-<script type="module" src="./js/main.js?v=45"></script>
+<script type="module" src="./js/main.js?v=46"></script>
 </body>
 </html>

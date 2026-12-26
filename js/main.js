@@ -31,6 +31,7 @@ const refs = {
   bracketRoundHud: $("bracket-round-hud"),
   bracketMatchHud: $("bracket-match-hud"),
   bracketEraBtn: $("bracket-era-btn"),
+  bracketPeakBtn: $("bracket-peak-btn"),
   bracketRoundBar: $("bracket-round-bar"),
   bracketSizeChips: [...document.querySelectorAll("[data-size]")],
   bracketGate: $("bracket-gate"),
@@ -57,6 +58,7 @@ const refs = {
   quizScoreHud: $("quiz-score-hud"),
   quizStreakHud: $("quiz-streak-hud"),
   quizEraBtn: $("quiz-era-btn"),
+  quizPeakBtn: $("quiz-peak-btn"),
   quizRoundHud: $("quiz-round-hud"),
   quizTimerWrap: $("quiz-timer-wrap"),
   quizTimerDigits: $("live-quiz-digits"),
@@ -74,6 +76,7 @@ const refs = {
   revealArt: $("reveal-art"),
   // aux party
   auxEraBtn: $("aux-era-btn"),
+  auxPeakBtn: $("aux-peak-btn"),
   auxStage: $("aux-stage"),
   auxWave: $("aux-wave"),
   auxMystery: $("aux-mystery"),
@@ -143,11 +146,17 @@ const ctx = {
   eraFilter: () => state.settings.eraFilter || "all",
   playable: () => {
     const era = state.settings.eraFilter || "all";
-    return state.songs.filter((s) =>
+    const list = state.songs.filter((s) =>
       (isSafeMediaUrl(s.previewUrl) || Boolean(s.deezerId)) &&
       (era === "all" || s.era === era)
     );
+    if (state.settings.peakOnly) {
+      // Peak / Mainstream mode: sort by real Deezer streaming rank descending.
+      return list.slice().sort((a, b) => (b.rank || 0) - (a.rank || 0));
+    }
+    return list;
   },
+  isPeakMode: () => Boolean(state.settings.peakOnly),
   flash,
   toast,
   announce: (text) => { if (refs.announceEl) refs.announceEl.textContent = text; },
@@ -245,13 +254,13 @@ function bootstrap() {
     libraryCtrl.render({ force: true });
   }
 
-  // Hydrate permanent deezerId + static 500x500 album art for every matching song.
+  // Hydrate permanent deezerId + static 500x500 album art + real Deezer rank score.
   // Also repair any previously mis-matched deezerId/previewUrl on returning phones.
   let hydrated = 0;
   for (const s of state.songs) {
     const entry = DEEZER_INDEX[songKey(s)];
     if (!entry) continue;
-    const [dzId, coverUrl] = entry;
+    const [dzId, coverUrl, rank] = entry;
     if (!dzId) continue;
     if (s.deezerId !== dzId) {
       s.deezerId = dzId;
@@ -261,6 +270,11 @@ function bootstrap() {
     }
     if (coverUrl && s.artworkUrl !== coverUrl) {
       s.artworkUrl = coverUrl;
+      hydrated += 1;
+    }
+    const r = Number(rank) || 0;
+    if (r > 0 && s.rank !== r) {
+      s.rank = r;
       hydrated += 1;
     }
   }
@@ -286,7 +300,34 @@ function bootstrap() {
     const next = ERA_ORDER[(ERA_ORDER.indexOf(cur) + 1) % ERA_ORDER.length];
     state.settings.eraFilter = next;
     saveState(state);
-    syncEraButtons();
+    function syncPeakButtons() {
+    const on = Boolean(state.settings.peakOnly);
+    for (const btn of [refs.bracketPeakBtn, refs.quizPeakBtn, refs.auxPeakBtn]) {
+      if (!btn) continue;
+      btn.setAttribute("aria-pressed", String(on));
+      btn.classList.toggle("is-peak-on", on);
+    }
+  }
+  function togglePeak() {
+    state.settings.peakOnly = !state.settings.peakOnly;
+    saveState(state, { scope: "meta" });
+    syncPeakButtons();
+    toast(state.settings.peakOnly ? "PEAK mode ON (top hits)" : "PEAK mode OFF (all songs)");
+  }
+  refs.bracketPeakBtn?.addEventListener("click", () => {
+    togglePeak();
+    bracketCtrl?.restart();
+  });
+  refs.quizPeakBtn?.addEventListener("click", () => {
+    togglePeak();
+    if (state.activeScreen === "arena-quiz") quizCtrl?.startRound();
+  });
+  refs.auxPeakBtn?.addEventListener("click", () => {
+    togglePeak();
+    if (state.activeScreen === "arena-aux") auxCtrl?.nextTrack();
+  });
+  syncPeakButtons();
+  syncEraButtons();
     bracketCtrl?.render();
     toast(next === "all" ? "All eras" : `${next.toUpperCase()} mode`);
   }
@@ -302,6 +343,33 @@ function bootstrap() {
     cycleEra();
     if (state.activeScreen === "arena-aux") auxCtrl?.nextTrack();
   });
+  function syncPeakButtons() {
+    const on = Boolean(state.settings.peakOnly);
+    for (const btn of [refs.bracketPeakBtn, refs.quizPeakBtn, refs.auxPeakBtn]) {
+      if (!btn) continue;
+      btn.setAttribute("aria-pressed", String(on));
+      btn.classList.toggle("is-peak-on", on);
+    }
+  }
+  function togglePeak() {
+    state.settings.peakOnly = !state.settings.peakOnly;
+    saveState(state, { scope: "meta" });
+    syncPeakButtons();
+    toast(state.settings.peakOnly ? "PEAK mode ON (top hits)" : "PEAK mode OFF (all songs)");
+  }
+  refs.bracketPeakBtn?.addEventListener("click", () => {
+    togglePeak();
+    bracketCtrl?.restart();
+  });
+  refs.quizPeakBtn?.addEventListener("click", () => {
+    togglePeak();
+    if (state.activeScreen === "arena-quiz") quizCtrl?.startRound();
+  });
+  refs.auxPeakBtn?.addEventListener("click", () => {
+    togglePeak();
+    if (state.activeScreen === "arena-aux") auxCtrl?.nextTrack();
+  });
+  syncPeakButtons();
   syncEraButtons();
 
   bracketCtrl.render();

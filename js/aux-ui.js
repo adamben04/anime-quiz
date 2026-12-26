@@ -82,7 +82,8 @@ export function initAux(ctx) {
     const myToken = ++token;
     audio.pause();
     revealed = false;
-    const pool = ctx.playable();
+    const rawPool = ctx.playable();
+    const pool = ctx.isPeakMode?.() ? rawPool.slice(0, Math.min(100, rawPool.length)) : rawPool;
     if (!pool.length) {
       currentSong = null;
       refs.auxMysteryTitle.textContent = "NO CLIPS";

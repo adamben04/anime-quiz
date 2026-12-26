@@ -992,6 +992,25 @@ textarea.field { padding: 10px 12px; resize: vertical; }
 }
 .era-pill:active { transform: scale(0.95); }
 
+.peak-pill {
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.peak-pill.is-peak-on {
+  background: linear-gradient(135deg, rgba(255, 61, 113, 0.28), rgba(251, 191, 36, 0.25));
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.22);
+}
+.peak-pill:active { transform: scale(0.95); }
+
 /* Aux Party pulse halo & tap-to-rename player buttons */
 .aux-stage.is-playing {
   box-shadow: 0 0 48px rgba(255, 61, 113, 0.28), inset 0 0 36px rgba(124, 92, 255, 0.16);

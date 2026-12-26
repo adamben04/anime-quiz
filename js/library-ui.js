@@ -7,7 +7,7 @@ import {
 import { POPULAR_CATALOG } from "./catalog.js";
 import {
   importApplePlaylist, resolvePreviews, findItunesMatch, applyMatch,
-  isSafeMediaUrl, isPreviewExpired, normalizeApplePlaylistUrl,
+  isSafeMediaUrl, isPreviewExpired, refreshPreviewUrl, normalizeApplePlaylistUrl,
 } from "./api.js";
 import { defaultQuizStats, defaultPlayers, defaultSettings, eraseAllStorage } from "./store.js";
 import { normalizeText, downloadFile, delay } from "./util.js";
@@ -82,18 +82,21 @@ export function initLibrary(ctx) {
     libraryStatus.textContent = text;
   }
 
+  function isPlayableNow(s) {
+    return (isSafeMediaUrl(s.previewUrl) && !isPreviewExpired(s.previewUrl)) || Boolean(s.deezerId);
+  }
+
   function playableCountFn() {
-    return state.songs.filter((s) => isSafeMediaUrl(s.previewUrl) || Boolean(s.deezerId)).length;
+    return state.songs.filter(isPlayableNow).length;
   }
 
   function filteredSongs() {
     const q = normalizeText(view.q);
     let list = state.songs.slice();
-    if (view.filter === "playable") list = list.filter((s) => isSafeMediaUrl(s.previewUrl));
-    if (view.filter === "noclip") list = list.filter((s) => !isSafeMediaUrl(s.previewUrl));
+    if (view.filter === "playable") list = list.filter(isPlayableNow);
+    if (view.filter === "noclip") list = list.filter((s) => !isPlayableNow(s));
     if (q) {
-      list = list.filter((s) =>
-        normalizeText(`${s.title} ${s.artist} ${s.anime}`).includes(q));
+      list = list.filter((s) => getSearchText(s, songSearchCache).includes(q));
     }
     const by = {
       title: (a, b) => a.title.localeCompare(b.title),
@@ -143,9 +146,20 @@ export function initLibrary(ctx) {
     renderCatalog();
   }
 
-  // ---- Catalog rendering ----
+  // ---- Catalog rendering (lazy when drawer is closed — avoids 583 DOM rows on load) ----
+  let catalogDrawerInitialized = false;
   function renderCatalog() {
     if (!catalogList) return;
+    if (refs.discoverDrawer && !catalogDrawerInitialized) {
+      catalogDrawerInitialized = true;
+      const owned0 = new Set(state.songs.map((s) => songKey(s)));
+      const notOwned0 = POPULAR_CATALOG.filter((e) => !owned0.has(songKey(e))).length;
+      refs.discoverDrawer.open = notOwned0 > 0 && state.songs.length === 0;
+    }
+    if (refs.discoverDrawer && !refs.discoverDrawer.open) {
+      catalogSummary.textContent = `${POPULAR_CATALOG.length} songs available`;
+      return;
+    }
     const owned = new Set(state.songs.map((s) => songKey(s)));
     const q = normalizeText(catalogView.q);
     const eraFilter = catalogView.era;
@@ -155,18 +169,14 @@ export function initLibrary(ctx) {
       return true;
     });
 
-    const sig = [catalogView.q, catalogView.era, [...owned].sort().join(","),
-      catalogVisible.map((e) => e.title).join("|")].join("§");
+    const sig = [catalogView.q, catalogView.era, owned.size,
+      catalogVisible.length].join("§");
     if (sig === catalogSig) return;
     catalogSig = sig;
 
     const notOwned = catalogVisible.filter((e) => !owned.has(songKey(e))).length;
     catalogSummary.textContent =
       `${catalogVisible.length} shown · ${notOwned} not in library yet (${POPULAR_CATALOG.length} total)`;
-    // Auto-collapse Discover Packs once the entire catalog is already in your library.
-    if (refs.discoverDrawer && eraFilter === "all" && !q) {
-      refs.discoverDrawer.open = notOwned > 0;
-    }
 
     const frag = document.createDocumentFragment();
     if (!catalogVisible.length) {
@@ -237,8 +247,9 @@ export function initLibrary(ctx) {
     title.textContent = song.title;
     const meta = document.createElement("span");
     meta.className = "song-row-meta";
-    const playable = isSafeMediaUrl(song.previewUrl);
-    const lowConf = playable && song.matchScore != null && song.matchScore < 70;
+    const playable = isPlayableNow(song);
+    const hasFreshClip = isSafeMediaUrl(song.previewUrl) && !isPreviewExpired(song.previewUrl);
+    const lowConf = hasFreshClip && song.matchScore != null && song.matchScore < 70;
     meta.textContent =
       `${song.artist}${song.anime ? ` | ${song.anime}` : ""}` +
       (song.wins ? ` · ★${song.wins}` : "") +
@@ -246,8 +257,8 @@ export function initLibrary(ctx) {
     text.append(title, meta);
 
     const chip = document.createElement("span");
-    chip.className = `chip ${playable ? (lowConf ? "warn" : "ok") : "no"}`;
-    chip.textContent = playable ? (lowConf ? "LOW MATCH" : "CLIP ✓") : "NO CLIP";
+    chip.className = `chip ${hasFreshClip ? (lowConf ? "warn" : "ok") : (playable ? "ok" : "no")}`;
+    chip.textContent = hasFreshClip ? (lowConf ? "LOW MATCH" : "CLIP ✓") : (playable ? "READY" : "NO CLIP");
 
     const actions = document.createElement("span");
     actions.className = "song-row-actions";
@@ -369,20 +380,37 @@ export function initLibrary(ctx) {
     }
   }
 
-  function playToggle(song) {
+  async function playToggle(song) {
     if (playingId === song.id && !previewAudio.paused) {
       previewAudio.pause();
       playingId = null;
-    } else {
-      ctx.stopBracketPreview?.();
-      ctx.rankStop?.();
-      ctx.quizStop?.();
-      ctx.auxStop?.();
-      previewAudio.src = song.previewUrl;
-      previewAudio.currentTime = 0;
-      playingId = song.id;
-      previewAudio.play().catch(() => { playingId = null; render({ force: true }); });
+      render({ force: true });
+      return;
     }
+    ctx.stopBracketPreview?.();
+    ctx.rankStop?.();
+    ctx.quizStop?.();
+    ctx.auxStop?.();
+    if (!isSafeMediaUrl(song.previewUrl) || isPreviewExpired(song.previewUrl)) {
+      playingId = song.id;
+      render({ force: true });
+      const ok = await refreshPreviewUrl(song);
+      if (!ok || !isSafeMediaUrl(song.previewUrl)) {
+        playingId = null;
+        render({ force: true });
+        ctx.toast(`No clip for “${song.title}”`);
+        return;
+      }
+      ctx.save({ scope: "songs", debounce: true });
+    }
+    previewAudio.src = song.previewUrl;
+    previewAudio.currentTime = 0;
+    playingId = song.id;
+    previewAudio.play().catch((err) => {
+      if (err?.name === "AbortError") return;
+      playingId = null;
+      render({ force: true });
+    });
     render({ force: true });
   }
 
@@ -553,8 +581,11 @@ export function initLibrary(ctx) {
   });
   previewAudio.addEventListener("pause", () => {
     if (!ctx.isActiveScreen("arena-library")) return;
-    if (playingId && previewAudio.currentTime === 0) playingId = null;
-    render();
+    playingId = null;
+    render({ force: true });
+  });
+  refs.discoverDrawer?.addEventListener("toggle", () => {
+    if (refs.discoverDrawer.open) { catalogSig = ""; renderCatalog(); }
   });
 
   catalogList?.addEventListener("click", (e) => {

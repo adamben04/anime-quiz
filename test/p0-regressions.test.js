@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import { dedupeSongs, createSong } from "../js/songs.js";
+import { dedupeSongs, createSong, STARTER_SONGS } from "../js/songs.js";
 import { createBracket, vote, undo, serializeBracket, deserializeBracket } from "../js/bracket.js";
 import {
   KEY_SONGS, KEY_BRACKET, KEY_META, STORAGE_KEY_V3,
@@ -139,5 +139,12 @@ test("service-worker APP_SHELL covers all local src/href assets in index.html an
     for (const ref of refs) {
       assert.ok(shell.has(ref), `${page} references ${ref}, which is missing from APP_SHELL`);
     }
+  }
+});
+
+test("every STARTER_SONGS entry has a valid era", () => {
+  const valid = new Set(["00s", "10s", "20s"]);
+  for (const s of STARTER_SONGS) {
+    assert.ok(valid.has(s.era), `starter song "${s.title}" missing valid era: ${s.era}`);
   }
 });

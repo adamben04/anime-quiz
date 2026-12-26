@@ -6,7 +6,7 @@ import {
   undo as engineUndo, canUndo, newTournament, rehydrateBracket, pickTournamentIds,
 } from "./bracket.js";
 import { findItunesMatch, applyMatch, isSafeMediaUrl, isPreviewExpired, refreshPreviewUrl } from "./api.js";
-import { handleTwoStep, setMediaSession, haptic, fadeOutAndPause, cancelFade } from "./ui.js";
+import { handleTwoStep, setMediaSession, clearMediaSession, haptic, fadeOutAndPause, cancelFade } from "./ui.js";
 
 export function initBracket(ctx) {
   const { state, refs } = ctx;
@@ -87,6 +87,7 @@ export function initBracket(ctx) {
     cancelFade(previewAudio);
     previewAudio.pause();
     previewAudio.currentTime = 0;
+    clearMediaSession();
     updatePreviewButtons();
   }
 
@@ -217,7 +218,10 @@ export function initBracket(ctx) {
       else if (previewSide === side && !previewAudio.paused) btn.textContent = "❚❚ PAUSE";
       else btn.textContent = "▶ PLAY";
       btn.setAttribute("aria-pressed", String(previewSide === side && !previewAudio.paused));
-      btn.setAttribute("aria-label", `Play preview of ${song.title}`);
+      const isBlind = Boolean(state.settings.blindBracket);
+      btn.setAttribute("aria-label", isBlind
+        ? `Play preview of ${side === "left" ? "Track A" : "Track B"}`
+        : `Play preview of ${song.title}`);
     };
     setBtn(refs.leftPreviewToggle, "left");
     setBtn(refs.rightPreviewToggle, "right");
@@ -263,6 +267,7 @@ export function initBracket(ctx) {
     previewAudio.src = song.previewUrl;
     previewAudio.currentTime = 0;
     previewAudio.play().then(() => {
+      if (token !== playToken || !ctx.isActiveScreen("arena-bracket")) return;
       updatePreviewButtons();
       const isBlind = Boolean(state.settings.blindBracket);
       setMediaSession({
@@ -270,6 +275,7 @@ export function initBracket(ctx) {
         artist: isBlind ? "Blind Bracket" : (song.artist || ""),
         album: isBlind ? "Vote by sound!" : (song.anime || "Anime Aux Bracket"),
         artworkUrl: isBlind ? "" : (song.artworkUrl || ""),
+        playbackState: "playing",
         onPlay: () => { previewAudio.play().catch(() => {}); updatePreviewButtons(); },
         onPause: () => { previewAudio.pause(); updatePreviewButtons(); },
       });
@@ -389,7 +395,21 @@ export function initBracket(ctx) {
     cancelFade(previewAudio);
     previewAudio.src = champ.previewUrl;
     previewAudio.currentTime = 0;
-    previewAudio.play().catch(() => ctx.toast("Tap PLAY again"));
+    previewAudio.play().then(() => {
+      if (token !== playToken || !ctx.isActiveScreen("arena-bracket")) return;
+      setMediaSession({
+        title: champ.title,
+        artist: champ.artist || "",
+        album: champ.anime || "Champion",
+        artworkUrl: champ.artworkUrl || "",
+        playbackState: "playing",
+        onPlay: () => previewAudio.play().catch(() => {}),
+        onPause: () => previewAudio.pause(),
+      });
+    }).catch((err) => {
+      if (err?.name === "AbortError") return;
+      ctx.toast("Tap PLAY again");
+    });
   });
   previewAudio.addEventListener("ended", () => {
     if (!ctx.isActiveScreen("arena-bracket")) return;

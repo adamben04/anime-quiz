@@ -163,6 +163,16 @@
 
   .toast { position: fixed; left: 50%; bottom: 82px; transform: translateX(-50%); padding: 10px 16px; border-radius: 999px; background: rgba(20,20,30,.94); color: #fff; font: 700 13px var(--font-ui); opacity: 0; pointer-events: none; transition: opacity 0.18s; z-index: 150; }
   .toast.show { opacity: 1; }
+  @media (orientation: landscape) and (max-height: 520px) {
+    .app { max-width: 100%; }
+    .gate { flex-direction: row; }
+    .show-card { min-height: 0; }
+    .vs { flex-direction: column; padding: 4px 0; }
+    .vs .line { width: 1px; height: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -223,8 +233,7 @@
       </header>
       <div class="rank-body">
         <div class="rank-cur" id="r-cur">
-          <img class="rank-cur-bg" id="r-bg" alt="">
-          <img class="rank-cur-poster" id="r-poster" alt="" decoding="async">
+          <img class="rank-cur-poster" id="r-poster" alt="" decoding="async" referrerpolicy="no-referrer">
           <div class="rank-cur-info">
             <div class="rank-cur-name" id="r-name">—</div>
             <div class="rank-cur-meta" id="r-meta"></div>
@@ -240,7 +249,7 @@
   </div>
 
   <nav class="nav" aria-label="Shows Arena">
-    <button type="button" data-tab="s-bracket" class="active">
+    <button type="button" data-tab="s-bracket" class="active" aria-current="page">
       <svg viewBox="0 0 24 24"><path d="M4 5h5v4H4zM4 15h5v4H4zM15 10h5v4h-5zM9 7h3v10H9M12 12h3"/></svg>
       <span>Bracket</span>
     </button>
@@ -253,7 +262,7 @@
       <span>Music</span>
     </a>
   </nav>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
 <script>
@@ -279,22 +288,30 @@ const applyTheme = (t) => {
   document.documentElement.dataset.theme = t;
   document.getElementById("b-theme").textContent = t === "light" ? "☾" : "☀";
   document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#f4f5f9" : "#08080e";
-  localStorage.setItem("shows-theme", t);
+  try { localStorage.setItem("shows-theme", t); } catch {}
 };
-applyTheme(localStorage.getItem("shows-theme") || "dark");
+let initialTheme = "dark";
+try { initialTheme = localStorage.getItem("shows-theme") || "dark"; } catch {}
+applyTheme(initialTheme);
 document.getElementById("b-theme").onclick = () =>
   applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
 
 // Tabs
 document.querySelectorAll(".nav button").forEach((btn) => {
   btn.onclick = () => {
-    document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".nav button").forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle("active", active);
+      if (active) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === btn.dataset.tab));
   };
 });
 
 // Bracket
 let bState = null;
+let bVoteLockUntil = 0;
 function labelRound(n) {
   if (n === 2) return "FINAL";
   if (n === 4) return "SEMIFINALS";
@@ -346,7 +363,8 @@ function renderB() {
   preload(SHOWS[bState.round[(bState.idx + 1) * 2 + 1]]);
 }
 function voteB(side) {
-  if (bState.champ !== null) return;
+  if (bState.champ !== null || Date.now() < bVoteLockUntil) return;
+  bVoteLockUntil = Date.now() + 280;
   bState.hist.push(JSON.stringify({ round: bState.round, next: bState.next, idx: bState.idx, champ: bState.champ }));
   if (bState.hist.length > 20) bState.hist.shift();
   const winner = bState.round[bState.idx * 2 + side];
@@ -389,7 +407,6 @@ function renderRank() {
   document.getElementById("r-cur").hidden = !rCur;
   document.getElementById("r-done").hidden = done < 10;
   if (rCur) {
-    document.getElementById("r-bg").src = rCur.img;
     document.getElementById("r-poster").src = rCur.img;
     document.getElementById("r-name").textContent = rCur.name;
     document.getElementById("r-meta").textContent = rCur.genre + " · " + rCur.year;
@@ -437,7 +454,11 @@ document.getElementById("r-new").onclick = startRank;
 document.getElementById("r-again").onclick = startRank;
 document.getElementById("r-copy").onclick = () => {
   const text = ["My Blind Anime Top 10:", ...rSlots.map((s, i) => (i + 1) + ". " + s.name)].join("\n");
-  navigator.clipboard?.writeText(text).then(() => toast("Copied Top 10!")).catch(() => toast("Couldn't copy"));
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast("Copied Top 10!")).catch(() => toast("Couldn't copy"));
+  } else {
+    toast("Clipboard unavailable");
+  }
 };
 startRank();
 if ("serviceWorker" in navigator) {

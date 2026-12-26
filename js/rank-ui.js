@@ -4,7 +4,7 @@
 
 import { shuffleArray } from "./util.js";
 import { isPreviewExpired, isSafeMediaUrl, refreshPreviewUrl } from "./api.js";
-import { setMediaSession, haptic, cancelFade } from "./ui.js";
+import { setMediaSession, clearMediaSession, haptic, cancelFade } from "./ui.js";
 
 const TOTAL_SLOTS = 10;
 
@@ -22,6 +22,7 @@ export function initRank(ctx) {
     cancelFade(audio);
     audio.pause();
     audio.currentTime = 0;
+    clearMediaSession();
     updatePlayBtn();
   }
 
@@ -120,6 +121,7 @@ export function initRank(ctx) {
     audio.src = song.previewUrl;
     audio.currentTime = 0;
     audio.play().then(() => {
+      if (myToken !== token || !ctx.isActiveScreen("arena-rank")) return;
       updatePlayBtn();
       setMediaSession({
         title: song.title,

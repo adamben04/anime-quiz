@@ -7,7 +7,7 @@ import {
 } from "./quiz.js";
 import { formatTimer } from "./util.js";
 import { isPreviewExpired, isSafeMediaUrl, refreshPreviewUrl } from "./api.js";
-import { setMediaSession, haptic, fadeOutAndPause, cancelFade } from "./ui.js";
+import { setMediaSession, clearMediaSession, haptic, fadeOutAndPause, cancelFade } from "./ui.js";
 
 export function initQuiz(ctx) {
   const { state, refs } = ctx;
@@ -35,9 +35,10 @@ export function initQuiz(ctx) {
   function updateControls() {
     const playing = phase === "playing" || phase === "loading";
     refs.btnQuizToggle.textContent = playing ? "❚❚ PAUSE" : "▶ PLAY";
-    const canAnswer = phase === "playing" || phase === "paused";
+    const canAnswer = phase === "playing";
+    const canSkip = phase === "playing" || phase === "paused";
     const revealed = phase === "revealed";
-    refs.btnQuizSkip.disabled = !canAnswer && !revealed;
+    refs.btnQuizSkip.disabled = !canSkip && !revealed;
     refs.btnQuizSkip.textContent = revealed ? "NEXT →" : "SKIP";
     refs.quizChoices.hidden = revealed || !choices;
     refs.quizTimerWrap.hidden = revealed;
@@ -368,6 +369,9 @@ export function initQuiz(ctx) {
       refs.revealArt.removeAttribute("src");
     }
     refs.revealCard.hidden = false;
+    ctx.announce(`${headline}: ${song.title}${song.anime ? ` from ${song.anime}` : ""}`);
+    refs.revealHeadline.tabIndex = -1;
+    refs.revealHeadline.focus?.({ preventScroll: true });
     ctx.save({ scope: "meta" });
     updateControls();
   }
@@ -377,6 +381,7 @@ export function initQuiz(ctx) {
     clearTicks();
     timer.pause(performance.now());
     fadeOutAndPause(audio, 110);
+    clearMediaSession();
     if (phase === "playing" || phase === "paused" || phase === "loading") {
       phase = "idle";
     }

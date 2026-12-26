@@ -3,7 +3,7 @@
 
 import { pickQuizSong } from "./quiz.js";
 import { isPreviewExpired, isSafeMediaUrl, refreshPreviewUrl } from "./api.js";
-import { setMediaSession, haptic, fadeOutAndPause, cancelFade } from "./ui.js";
+import { setMediaSession, clearMediaSession, handleTwoStep, haptic, fadeOutAndPause, cancelFade } from "./ui.js";
 
 export function initAux(ctx) {
   const { state, refs } = ctx;
@@ -133,8 +133,8 @@ export function initAux(ctx) {
       album: "Call out the anime!",
       artworkUrl: "",
       playbackState: "playing",
-      onPlay: () => togglePlay(),
-      onPause: () => togglePlay(),
+      onPlay: () => { audio.play().catch(() => {}); updateUI(); },
+      onPause: () => { audio.pause(); updateUI(); },
       onNext: () => nextTrack(),
     });
     audio.play().then(updateUI).catch((err) => {
@@ -169,8 +169,8 @@ export function initAux(ctx) {
       artist: currentSong.artist || "",
       album: currentSong.anime || "Anime Aux Party",
       artworkUrl: currentSong.artworkUrl || "",
-      onPlay: () => togglePlay(),
-      onPause: () => togglePlay(),
+      onPlay: () => { audio.play().catch(() => {}); updateUI(); },
+      onPause: () => { audio.pause(); updateUI(); },
       onNext: () => nextTrack(),
     });
     if (currentSong.artworkUrl) {
@@ -186,6 +186,7 @@ export function initAux(ctx) {
   function stop() {
     token += 1;
     fadeOutAndPause(audio, 110);
+    clearMediaSession();
     updateUI();
   }
 
@@ -204,11 +205,13 @@ export function initAux(ctx) {
     ctx.save();
     renderPlayers();
   });
-  refs.auxResetScores?.addEventListener("click", () => {
-    state.players.forEach((p) => { p.score = 0; });
-    ctx.save();
-    renderPlayers();
-    ctx.toast("Scores reset");
+  refs.auxResetScores?.addEventListener("click", (e) => {
+    handleTwoStep(e.currentTarget, "Sure?", () => {
+      state.players.forEach((p) => { p.score = 0; });
+      ctx.save();
+      renderPlayers();
+      ctx.toast("Scores reset");
+    });
   });
 
   let errorRetriedId = null;

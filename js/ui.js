@@ -70,6 +70,17 @@ export function setMediaSession({ title = "Anime Aux", artist = "", album = "", 
   } catch { /* unsupported browser */ }
 }
 
+export function clearMediaSession() {
+  try {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    if (typeof MediaMetadata !== "undefined") navigator.mediaSession.metadata = null;
+    navigator.mediaSession.playbackState = "none";
+    for (const action of ["play", "pause", "nexttrack", "previoustrack"]) {
+      navigator.mediaSession.setActionHandler(action, null);
+    }
+  } catch { /* unsupported browser */ }
+}
+
 // Subtle tactile haptics where supported (silently ignored on iOS Safari).
 export function haptic(pattern = 10) {
   try {

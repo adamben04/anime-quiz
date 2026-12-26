@@ -8,6 +8,7 @@ import {
 import { formatTimer } from "./util.js";
 import { isPreviewExpired, isSafeMediaUrl, refreshPreviewUrl } from "./api.js";
 import { setMediaSession, clearMediaSession, haptic, fadeOutAndPause, cancelFade } from "./ui.js";
+import { startTimer, endTimer } from "./perf.js";
 
 export function initQuiz(ctx) {
   const { state, refs } = ctx;
@@ -91,33 +92,53 @@ export function initQuiz(ctx) {
   }
 
   function clearTicks() {
-    clearInterval(tickHandle);
-    tickHandle = null;
+    if (tickHandle) { cancelAnimationFrame(tickHandle); tickHandle = null; }
   }
 
   const RING_CIRCUMFERENCE = 2 * Math.PI * 82; // matches r=82 in SVG ring
+  if (refs.quizTimerArc) {
+    refs.quizTimerArc.style.strokeDasharray = String(RING_CIRCUMFERENCE);
+  }
+  let lastDigitUpdate = 0;
+  let lastColorState = "";
 
   function updateRingArc(remaining, remainingMs) {
     if (!refs.quizTimerArc) return;
-    refs.quizTimerArc.style.strokeDasharray = String(RING_CIRCUMFERENCE);
     refs.quizTimerArc.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - remaining));
-    refs.quizTimerArc.classList.toggle("warn", remainingMs < 10000 && remainingMs >= 5000);
-    refs.quizTimerArc.classList.toggle("danger", remainingMs < 5000);
+    const colorState = remainingMs < 5000 ? "danger" : (remainingMs < 10000 ? "warn" : "ok");
+    if (colorState !== lastColorState) {
+      lastColorState = colorState;
+      refs.quizTimerArc.classList.toggle("warn", colorState === "warn");
+      refs.quizTimerArc.classList.toggle("danger", colorState === "danger");
+      refs.quizTimerBar.classList.toggle("danger", colorState === "danger");
+    }
   }
 
   function startTicking() {
     clearTicks();
-    tickHandle = setInterval(() => {
-      if (phase !== "playing" || !ctx.isActiveScreen("arena-quiz")) return;
-      const elapsed = timer.elapsed(performance.now());
+    const step = (now) => {
+      if (phase !== "playing" || !ctx.isActiveScreen("arena-quiz")) {
+        tickHandle = null;
+        return;
+      }
+      const elapsed = timer.elapsed(now);
       const remainingMs = Math.max(0, QUIZ_TIME_LIMIT_MS - elapsed);
-      refs.quizTimerDigits.textContent = formatTimer(remainingMs);
       const remaining = remainingMs / QUIZ_TIME_LIMIT_MS;
       refs.quizTimerBar.style.width = `${remaining * 100}%`;
-      refs.quizTimerBar.classList.toggle("danger", remainingMs < 5000);
       updateRingArc(remaining, remainingMs);
-      if (elapsed >= QUIZ_TIME_LIMIT_MS) { finishStats(false, 0); reveal("timeout", 0); }
-    }, 50);
+      if (now - lastDigitUpdate >= 100 || remainingMs === 0) {
+        lastDigitUpdate = now;
+        refs.quizTimerDigits.textContent = formatTimer(remainingMs);
+      }
+      if (elapsed >= QUIZ_TIME_LIMIT_MS) {
+        tickHandle = null;
+        finishStats(false, 0);
+        reveal("timeout", 0);
+        return;
+      }
+      tickHandle = requestAnimationFrame(step);
+    };
+    tickHandle = requestAnimationFrame(step);
   }
 
   function showTimerReset() {
@@ -273,8 +294,10 @@ export function initQuiz(ctx) {
       onPause: () => audio.pause(),
       onNext: () => skipOrNext(),
     });
+    const tapAt = startTimer();
     audio.play().then(() => {
       if (token !== roundToken || !ctx.isActiveScreen("arena-quiz")) return;
+      endTimer("quiz_tap_to_audio_ms", tapAt);
       if (phase === "loading" || phase === "awaiting") onPlaying();
     }).catch((err) => {
       if (token !== roundToken || err?.name === "AbortError") return;

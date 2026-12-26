@@ -1,8 +1,10 @@
 // Bump CACHE_VERSION whenever precached assets change. The app shell is
 // versioned here only (no ?v= query strings to drift out of sync).
-const CACHE_VERSION = "v63";
+const CACHE_VERSION = "v64";
 const STATIC_CACHE = `anime-music-arena-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `anime-music-arena-runtime-${CACHE_VERSION}`;
+// Persistent audio cache survives app shell version bumps so Road Trip Packs stay offline.
+const AUDIO_CACHE = "ama-audio-v1";
 
 const APP_SHELL = [
   "./",
@@ -12,6 +14,8 @@ const APP_SHELL = [
   "./manifest.webmanifest",
   "./js/main.js",
   "./js/util.js",
+  "./js/perf.js",
+  "./js/pool.js",
   "./js/songs.js",
   "./js/catalog.js",
   "./js/deezer-index.js",
@@ -52,7 +56,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(
-      keys.filter((k) => ![STATIC_CACHE, RUNTIME_CACHE].includes(k)).map((k) => caches.delete(k))
+      keys.filter((k) => ![STATIC_CACHE, RUNTIME_CACHE, AUDIO_CACHE].includes(k)).map((k) => caches.delete(k))
     );
     await self.clients.claim();
   })());
@@ -70,10 +74,34 @@ self.addEventListener("fetch", (event) => {
 
   const isFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
   const isPoster = url.hostname === "s4.anilist.co" || url.hostname === "media.kitsu.app";
+  const isAudio = url.hostname.endsWith(".dzcdn.net") || url.hostname.endsWith(".itunes.apple.com");
+  if (isAudio) {
+    event.respondWith(cacheFirstAudio(request));
+    return;
+  }
   if (url.origin === self.location.origin || isFont || isPoster) {
     event.respondWith(staleWhileRevalidate(event, request, (isFont || isPoster) ? RUNTIME_CACHE : STATIC_CACHE));
   }
 });
+
+// Cache-first for preview MP3/AAC using origin+pathname so expired ?hdnea=
+// query strings still hit the offline cache.
+async function cacheFirstAudio(request) {
+  const url = new URL(request.url);
+  const stableKey = `${url.origin}${url.pathname}`;
+  const cache = await caches.open(AUDIO_CACHE);
+  const cached = await cache.match(stableKey);
+  if (cached) return cached;
+  try {
+    const resp = await fetch(request);
+    if (resp && resp.ok && !request.headers.get("range")) {
+      cache.put(stableKey, resp.clone()).catch(() => {});
+    }
+    return resp;
+  } catch {
+    return new Response("Offline audio", { status: 503, statusText: "Offline" });
+  }
+}
 
 async function handleNavigate(request) {
   const network = fetch(request).then(async (response) => {

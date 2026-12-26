@@ -12,6 +12,7 @@ import {
 import { defaultQuizStats, defaultPlayers, defaultSettings, eraseAllStorage } from "./store.js";
 import { normalizeText, downloadFile, delay } from "./util.js";
 import { handleTwoStep } from "./ui.js";
+import { audioCacheKey } from "./pool.js";
 
 const PAGE = 30;
 
@@ -380,11 +381,22 @@ export function initLibrary(ctx) {
     }
   }
 
+  function updatePlayButtons() {
+    if (!songList) return;
+    songList.querySelectorAll(".song-row").forEach((row) => {
+      const btn = row.querySelector('button[data-action="play"]');
+      if (!btn) return;
+      const isPlaying = row.dataset.id === playingId && !previewAudio.paused;
+      btn.textContent = isPlaying ? "❚❚" : "▶";
+      btn.setAttribute("aria-pressed", String(isPlaying));
+    });
+  }
+
   async function playToggle(song) {
     if (playingId === song.id && !previewAudio.paused) {
       previewAudio.pause();
       playingId = null;
-      render({ force: true });
+      updatePlayButtons();
       return;
     }
     ctx.stopBracketPreview?.();
@@ -393,11 +405,11 @@ export function initLibrary(ctx) {
     ctx.auxStop?.();
     if (!isSafeMediaUrl(song.previewUrl) || isPreviewExpired(song.previewUrl)) {
       playingId = song.id;
-      render({ force: true });
+      updatePlayButtons();
       const ok = await refreshPreviewUrl(song);
       if (!ok || !isSafeMediaUrl(song.previewUrl)) {
         playingId = null;
-        render({ force: true });
+        updatePlayButtons();
         ctx.toast(`No clip for “${song.title}”`);
         return;
       }
@@ -406,12 +418,53 @@ export function initLibrary(ctx) {
     previewAudio.src = song.previewUrl;
     previewAudio.currentTime = 0;
     playingId = song.id;
-    previewAudio.play().catch((err) => {
+    previewAudio.play().then(updatePlayButtons).catch((err) => {
       if (err?.name === "AbortError") return;
       playingId = null;
-      render({ force: true });
+      updatePlayButtons();
     });
-    render({ force: true });
+    updatePlayButtons();
+  }
+
+  async function downloadRoadTripPack() {
+    if (typeof caches === "undefined") {
+      ctx.toast("Offline cache unavailable in this browser");
+      return;
+    }
+    const btn = refs.btnRoadTripPack;
+    if (btn) btn.disabled = true;
+    try {
+      const pool = ctx.playable().slice(0, 64);
+      const cache = await caches.open("ama-audio-v1");
+      let done = 0;
+      let cached = 0;
+      resolveProgress.hidden = false;
+      for (const song of pool) {
+        done += 1;
+        resolveBar.style.width = `${Math.round((done / Math.max(1, pool.length)) * 100)}%`;
+        resolveLabel.textContent = `Offline pack ${done}/${pool.length}… (${cached} saved)`;
+        if (!isSafeMediaUrl(song.previewUrl) || isPreviewExpired(song.previewUrl)) {
+          await refreshPreviewUrl(song);
+        }
+        if (!isSafeMediaUrl(song.previewUrl)) continue;
+        const key = audioCacheKey(song.previewUrl);
+        if (await cache.match(key)) { cached += 1; continue; }
+        try {
+          const resp = await fetch(song.previewUrl);
+          if (resp && resp.ok) {
+            await cache.put(key, resp);
+            cached += 1;
+          }
+        } catch { /* skip single failure */ }
+      }
+      ctx.save({ scope: "songs", debounce: true });
+      const msg = `Road Trip Pack ready: ${cached}/${pool.length} clips offline`;
+      setStatus(msg);
+      ctx.toast(msg);
+    } finally {
+      resolveProgress.hidden = true;
+      if (btn) btn.disabled = false;
+    }
   }
 
   function deleteSong(song, btn) {
@@ -605,6 +658,7 @@ export function initLibrary(ctx) {
   btnStarter.addEventListener("click", loadStarter);
   btnExportJson.addEventListener("click", exportJSON);
   btnExportCsv.addEventListener("click", exportCSV);
+  refs.btnRoadTripPack?.addEventListener("click", downloadRoadTripPack);
   btnClear.addEventListener("click", (e) => clearAll(e.currentTarget));
   btnResolve.addEventListener("click", () => {
     if (resolving) { resolving.controller.abort(); return; }

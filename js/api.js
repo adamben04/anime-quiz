@@ -213,9 +213,27 @@ export async function findItunesMatch(song, { skipFastPath = false } = {}) {
 
   const queries = previewQueries(song);
 
-  // 1) Deezer JSONP (browser only — Node tests don't have document)
-  if (typeof document !== "undefined") {
-    for (const query of queries) {
+  // 1) Deezer JSONP (browser only — Node tests don't have document).
+  // Race the top 2 queries in parallel so the first confident hit wins without serial waits.
+  if (typeof document !== "undefined" && queries.length) {
+    const raceBatch = queries.slice(0, 2);
+    const raceResults = await Promise.all(raceBatch.map(async (query) => {
+      const results = await searchDeezer(query, 10);
+      return pickBestPreview(song, results, isSafeMediaUrl);
+    }));
+    const winner = raceResults.find(Boolean);
+    if (winner) {
+      return {
+        previewUrl: winner.result.previewUrl,
+        artworkUrl: winner.result.artworkUrl100 || "",
+        trackId: winner.result.trackId || "",
+        deezerId: winner.result.deezerId || "",
+        artistName: winner.result.artistName || "",
+        trackName: winner.result.trackName || "",
+        score: winner.score,
+      };
+    }
+    for (const query of queries.slice(2)) {
       const results = await searchDeezer(query, 10);
       const best = pickBestPreview(song, results, isSafeMediaUrl);
       if (best) {

@@ -106,16 +106,35 @@ export async function refreshPreviewUrl(song) {
   if (inFlightRefreshes.has(key)) return inFlightRefreshes.get(key);
   const promise = (async () => {
     const dzId = song.deezerId || (String(song.trackId || "").startsWith("dz:") ? String(song.trackId).slice(3) : "");
+    let transient = false;
     if (dzId) {
       const data = await loadJsonp(`https://api.deezer.com/track/${encodeURIComponent(dzId)}?output=jsonp`, ITUNES_FETCH_TIMEOUT_MS);
+      if (data === null || data?.error?.code === 4) transient = true;
       if (data?.preview && isSafeMediaUrl(data.preview)) {
-        song.previewUrl = data.preview;
-        if (data.album?.cover_big) song.artworkUrl = data.album.cover_big;
-        return true;
+        const candidate = {
+          trackName: data.title || "",
+          artistName: data.artist?.name || "",
+          collectionName: data.album?.title || "",
+          previewUrl: data.preview,
+          artworkUrl100: data.album?.cover_big || data.album?.cover_medium || "",
+          trackId: `dz:${dzId}`,
+          deezerId: String(dzId),
+        };
+        const verified = pickBestPreview(song, [candidate], isSafeMediaUrl);
+        if (verified) {
+          song.previewUrl = data.preview;
+          if (data.album?.cover_big) song.artworkUrl = data.album.cover_big;
+          return true;
+        }
       }
     }
     const match = await findItunesMatch(song);
     if (match && applyMatch(song, match)) return true;
+    if (transient || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+      markNegCached(song, NEG_CACHE_TRANSIENT_TTL_MS);
+    } else {
+      markNegCached(song);
+    }
     return false;
   })().finally(() => { inFlightRefreshes.delete(key); });
   inFlightRefreshes.set(key, promise);
@@ -157,19 +176,33 @@ async function searchItunes(query, limit = 10) {
 // permanent deezerId is already indexed, then Deezer JSONP search, then iTunes.
 export async function findItunesMatch(song) {
   // 0) Fast path: direct Deezer track lookup when permanent deezerId is known.
+  // Always validate the returned title/artist with pickBestPreview so a wrong
+  // index ID can never silently play the wrong clip.
   const dzId = song?.deezerId || (String(song?.trackId || "").startsWith("dz:") ? String(song.trackId).slice(3) : "");
   if (typeof document !== "undefined" && dzId) {
     const data = await loadJsonp(`https://api.deezer.com/track/${encodeURIComponent(dzId)}?output=jsonp`, ITUNES_FETCH_TIMEOUT_MS);
     if (data?.preview && isSafeMediaUrl(data.preview)) {
-      return {
+      const candidate = {
+        trackName: data.title || "",
+        artistName: data.artist?.name || "",
+        collectionName: data.album?.title || "",
         previewUrl: data.preview,
-        artworkUrl: data.album?.cover_big || song.artworkUrl || "",
+        artworkUrl100: data.album?.cover_big || data.album?.cover_medium || "",
         trackId: `dz:${dzId}`,
         deezerId: String(dzId),
-        artistName: data.artist?.name || "",
-        trackName: data.title || "",
-        score: 100,
       };
+      const best = pickBestPreview(song, [candidate], isSafeMediaUrl);
+      if (best) {
+        return {
+          previewUrl: best.result.previewUrl,
+          artworkUrl: best.result.artworkUrl100 || song.artworkUrl || "",
+          trackId: `dz:${dzId}`,
+          deezerId: String(dzId),
+          artistName: best.result.artistName || "",
+          trackName: best.result.trackName || "",
+          score: best.score,
+        };
+      }
     }
   }
 
@@ -236,9 +269,10 @@ export function applyMatch(song, match) {
   return true;
 }
 
-// Negative cache with 24h TTL so unresolvable songs aren't retried forever.
+// Negative cache with separate TTLs: 24h for genuine not-found, 15m for transient/offline.
 const NEG_CACHE_KEY = "anime-music-arena.v4.negcache";
 const NEG_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const NEG_CACHE_TRANSIENT_TTL_MS = 15 * 60 * 1000;
 let negCacheMem = null;
 
 function loadNegCache() {
@@ -254,19 +288,20 @@ function loadNegCache() {
 function isNegCached(song) {
   if (typeof localStorage === "undefined") return false;
   const cache = loadNegCache();
-  const ts = cache[songKey(song)];
-  if (!ts) return false;
-  if (Date.now() - ts > NEG_CACHE_TTL_MS) {
+  const entry = cache[songKey(song)];
+  if (!entry) return false;
+  const exp = typeof entry === "number" ? entry + NEG_CACHE_TTL_MS : entry.exp;
+  if (!exp || Date.now() > exp) {
     delete cache[songKey(song)];
     return false;
   }
   return true;
 }
 
-function markNegCached(song) {
+function markNegCached(song, ttlMs = NEG_CACHE_TTL_MS) {
   if (typeof localStorage === "undefined") return;
   const cache = loadNegCache();
-  cache[songKey(song)] = Date.now();
+  cache[songKey(song)] = { exp: Date.now() + ttlMs };
   try { localStorage.setItem(NEG_CACHE_KEY, JSON.stringify(cache)); } catch { /* ignore */ }
 }
 

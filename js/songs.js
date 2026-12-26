@@ -108,6 +108,10 @@ export function dedupeSongs(songs) {
       previewUrl: existing.previewUrl || item.previewUrl,
       artworkUrl: existing.artworkUrl || item.artworkUrl,
       trackId: existing.trackId || item.trackId,
+      deezerId: existing.deezerId || item.deezerId,
+      era: existing.era || item.era,
+      rank: Math.max(existing.rank || 0, item.rank || 0),
+      source: existing.source || item.source,
       matchScore: Math.max(existing.matchScore ?? -1, item.matchScore ?? -1) >= 0
         ? Math.max(existing.matchScore ?? -1, item.matchScore ?? -1)
         : null,

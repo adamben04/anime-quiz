@@ -136,7 +136,7 @@ export function initQuiz(ctx) {
     return pool;
   }
 
-  async function startRound() {
+  async function startRound(attempts = 0) {
     const token = ++roundToken;
     clearTicks();
     audio.pause();
@@ -155,7 +155,30 @@ export function initQuiz(ctx) {
     }
 
     const song = pickQuizSong(pool, stats.lastSongId, Math.random, stats.recentSongIds);
-    if (!song) return;
+    if (!song) {
+      phase = "idle";
+      setStatus("No clips ready — tap SONGS");
+      updateControls();
+      return;
+    }
+
+    if (!isSafeMediaUrl(song.previewUrl) || isPreviewExpired(song.previewUrl)) {
+      setStatus("Loading clip…");
+      await refreshPreviewUrl(song);
+      if (token !== roundToken) return;
+      ctx.save({ scope: "songs", debounce: true });
+    }
+    if (!isSafeMediaUrl(song.previewUrl)) {
+      if (attempts < 2) {
+        ctx.toast("Skipped unplayable clip");
+        return startRound(attempts + 1);
+      }
+      phase = "idle";
+      setStatus("Couldn't load clips — check connection");
+      updateControls();
+      return;
+    }
+
     currentSong = song;
     stats.lastSongId = song.id;
     stats.recentSongIds.push(song.id);
@@ -170,24 +193,12 @@ export function initQuiz(ctx) {
       preloadImg.decode?.().catch(() => {});
       refs.revealArt.src = song.artworkUrl;
     }
-    ctx.save();
+    ctx.save({ scope: ["songs", "meta"] });
 
     renderHud();
     renderChoices();
     setStatus("Listening…");
     updateControls();
-
-    if (!isSafeMediaUrl(song.previewUrl) || isPreviewExpired(song.previewUrl)) {
-      setStatus("Loading clip…");
-      await refreshPreviewUrl(song);
-      if (token !== roundToken) return;
-      ctx.save({ debounce: true });
-    }
-    if (!isSafeMediaUrl(song.previewUrl)) {
-      ctx.toast("Skipped unplayable clip");
-      startRound();
-      return;
-    }
 
     cancelFade(audio);
     audio.src = song.previewUrl;

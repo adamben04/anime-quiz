@@ -1,12 +1,13 @@
 // Bump CACHE_VERSION whenever precached assets change. The app shell is
 // versioned here only (no ?v= query strings to drift out of sync).
-const CACHE_VERSION = "v59";
+const CACHE_VERSION = "v60";
 const STATIC_CACHE = `anime-music-arena-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `anime-music-arena-runtime-${CACHE_VERSION}`;
 
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./shows.html",
   "./styles.css",
   "./manifest.webmanifest",
   "./js/main.js",
@@ -38,7 +39,8 @@ self.addEventListener("install", (event) => {
     caches.open(STATIC_CACHE).then((cache) =>
       Promise.all(APP_SHELL.map((url) =>
         fetch(url, { cache: "reload" }).then((resp) => {
-          if (resp.ok) return cache.put(url, resp);
+          if (!resp.ok) throw new Error(`Precache failed for ${url}: ${resp.status}`);
+          return cache.put(url, resp);
         })
       ))
     )
@@ -67,8 +69,9 @@ self.addEventListener("fetch", (event) => {
   }
 
   const isFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
-  if (url.origin === self.location.origin || isFont) {
-    event.respondWith(staleWhileRevalidate(event, request, isFont ? RUNTIME_CACHE : STATIC_CACHE));
+  const isPoster = url.hostname === "s4.anilist.co" || url.hostname === "media.kitsu.app";
+  if (url.origin === self.location.origin || isFont || isPoster) {
+    event.respondWith(staleWhileRevalidate(event, request, (isFont || isPoster) ? RUNTIME_CACHE : STATIC_CACHE));
   }
 });
 
@@ -84,8 +87,10 @@ async function handleNavigate(request) {
   try {
     return await Promise.race([network, timeout]);
   } catch {
+    const reqUrl = new URL(request.url);
+    const isRootNav = reqUrl.pathname === "/" || reqUrl.pathname.endsWith("/anime-quiz/") || reqUrl.pathname.endsWith("/index.html");
     const cached = (await caches.match(request, { ignoreSearch: true })) ||
-      (await caches.match("./index.html", { ignoreSearch: true }));
+      (isRootNav ? await caches.match("./index.html", { ignoreSearch: true }) : null);
     if (cached) return cached;
     try {
       return await network;

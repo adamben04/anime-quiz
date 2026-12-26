@@ -14,7 +14,6 @@ export function initBracket(ctx) {
 
   let previewSide = null; // "left" | "right" | null
   let resolvingSide = null;
-  let lastWinnerIds = [];
   let voteLockUntil = 0;
   let playToken = 0;
   let preloadingKey = "";
@@ -156,7 +155,7 @@ export function initBracket(ctx) {
 
     refs.bracketGate.hidden = Boolean(championSong);
     refs.championCard.hidden = !championSong;
-    refs.bracketActions.hidden = Boolean(championSong) || !b || b.phase === "empty";
+    refs.bracketActions.hidden = !b || b.phase === "empty";
     renderSizeChips();
 
     if (!b || b.phase === "empty") {
@@ -184,6 +183,7 @@ export function initBracket(ctx) {
         refs.championArt.hidden = true;
       }
       refs.championPlayBtn.disabled = false;
+      refs.undoBtn.disabled = !canUndo(b);
       ctx.announce(`Champion: ${championSong.title}`);
       return;
     }
@@ -299,8 +299,6 @@ export function initBracket(ctx) {
 
     const winner = ctx.byId(winnerId);
     if (winner) winner.wins = (winner.wins || 0) + 1;
-    lastWinnerIds.push(winnerId);
-    if (lastWinnerIds.length > 20) lastWinnerIds.shift();
 
     if (result.championId) {
       const champ = ctx.byId(result.championId);
@@ -311,8 +309,8 @@ export function initBracket(ctx) {
         });
       }
     }
-    // Immediate scoped save: writes only bracket (~10KB), never re-serializes 608 songs.
-    ctx.save({ scope: result.championId ? "all" : "bracket" });
+    // Immediate scoped save: persist winner.wins + bracket (or all on champion).
+    ctx.save({ scope: result.championId ? "all" : ["songs", "bracket"] });
     render();
   }
 
@@ -321,7 +319,8 @@ export function initBracket(ctx) {
     const wasChampion = state.bracket?.phase === "champion";
     const tourneyNum = state.bracket?.tournament;
     if (engineUndo(state.bracket)) {
-      const undoneWinnerId = lastWinnerIds.pop();
+      const undoneWinnerId = state.bracket.lastUndoneWinnerId;
+      state.bracket.lastUndoneWinnerId = null;
       if (undoneWinnerId) {
         const s = ctx.byId(undoneWinnerId);
         if (s) s.wins = Math.max(0, (s.wins || 0) - 1);
@@ -339,7 +338,6 @@ export function initBracket(ctx) {
 
   function restart(sizeOverride) {
     stopPreview();
-    lastWinnerIds = [];
     const requested = sizeOverride || state.settings.bracketSize || 32;
     state.settings.bracketSize = requested;
     const pool = bracketPoolIds();
@@ -368,9 +366,10 @@ export function initBracket(ctx) {
   refs.restartBtn.addEventListener("click", (e) =>
     handleTwoStep(e.currentTarget, "Sure?", () => restart()));
   refs.bracketSizeChips?.forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (e) => {
       const sz = Number(btn.dataset.size) || 32;
-      restart(sz);
+      if (sz === (state.settings.bracketSize || 32) && state.bracket?.phase === "playing") return;
+      handleTwoStep(e.currentTarget, "Sure?", () => restart(sz));
     });
   });
   refs.championAgainBtn.addEventListener("click", () => restart());

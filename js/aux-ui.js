@@ -78,7 +78,7 @@ export function initAux(ctx) {
     }
   }
 
-  async function nextTrack() {
+  async function nextTrack(attempts = 0) {
     const myToken = ++token;
     audio.pause();
     revealed = false;
@@ -95,7 +95,13 @@ export function initAux(ctx) {
     const maxRecent = Math.min(40, Math.max(2, Math.floor(pool.length * 0.65)));
     if (recentIds.length > maxRecent) recentIds = recentIds.slice(-maxRecent);
     const song = pickQuizSong(pool, currentSong?.id || null, Math.random, recentIds);
-    if (!song) return;
+    if (!song) {
+      currentSong = null;
+      refs.auxMysteryTitle.textContent = "NO CLIPS";
+      refs.auxMysterySub.textContent = "Tap SONGS to add a pack";
+      updateUI();
+      return;
+    }
     currentSong = song;
     recentIds.push(song.id);
     if (recentIds.length > maxRecent) recentIds.shift();
@@ -105,11 +111,16 @@ export function initAux(ctx) {
       refs.auxMysterySub.textContent = "Loading clip…";
       await refreshPreviewUrl(song);
       if (myToken !== token) return;
-      ctx.save({ debounce: true });
+      ctx.save({ scope: "songs", debounce: true });
     }
     if (!isSafeMediaUrl(song.previewUrl)) {
-      ctx.toast("Skipped unplayable clip");
-      nextTrack();
+      if (attempts < 2) {
+        ctx.toast("Skipped unplayable clip");
+        return nextTrack(attempts + 1);
+      }
+      refs.auxMysteryTitle.textContent = "OFFLINE?";
+      refs.auxMysterySub.textContent = "Couldn't load clips — tap PLAY to retry";
+      updateUI();
       return;
     }
 

@@ -10,7 +10,7 @@ import { initQuiz } from "./quiz-ui.js";
 import { initRank } from "./rank-ui.js";
 import { initAux } from "./aux-ui.js";
 import { initLibrary } from "./library-ui.js";
-import { createFlash, createToast, withViewTransition, createWakeLock } from "./ui.js";
+import { createFlash, createToast, withViewTransition, createWakeLock, handleTwoStep } from "./ui.js";
 
 const state = loadState();
 
@@ -292,8 +292,13 @@ function bootstrap() {
   libraryCtrl = initLibrary(ctx);
   bindGlobalEvents();
 
-  if (state.songs.length === 0) {
-    // Auto-seed starter + full built-in catalog so 256/512 brackets work immediately.
+  if (state.corruptBackupKey) {
+    toast("Recovered from damaged save (backup preserved)", { sticky: false });
+  }
+
+  if (!state.seeded && state.songs.length === 0) {
+    // Auto-seed starter + full built-in catalog once on first run so brackets work immediately.
+    state.seeded = true;
     state.songs = dedupeSongs([
       ...STARTER_SONGS.map((s) => createSong(s)),
       ...POPULAR_CATALOG.map((e) => createSong({
@@ -332,7 +337,6 @@ function bootstrap() {
     if (s.deezerId !== dzId) {
       s.deezerId = dzId;
       s.trackId = `dz:${dzId}`;
-      s.previewUrl = ""; // clear stale/wrong cached preview so fresh /track/:id loads
       hydrated += 1;
     }
     if (coverUrl && s.artworkUrl !== coverUrl) {
@@ -385,7 +389,14 @@ function bootstrap() {
     syncPeakButtons();
     toast(state.settings.peakOnly ? "PEAK mode ON (top hits)" : "PEAK mode OFF (all songs)");
   }
-  refs.bracketEraBtn?.addEventListener("click", () => {
+  refs.bracketEraBtn?.addEventListener("click", (e) => {
+    if (state.bracket?.phase === "playing") {
+      handleTwoStep(e.currentTarget, "Sure?", () => {
+        cycleEra();
+        bracketCtrl?.restart();
+      });
+      return;
+    }
     cycleEra();
     bracketCtrl?.restart();
   });
@@ -397,7 +408,14 @@ function bootstrap() {
     cycleEra();
     if (state.activeScreen === "arena-aux") auxCtrl?.nextTrack();
   });
-  refs.bracketPeakBtn?.addEventListener("click", () => {
+  refs.bracketPeakBtn?.addEventListener("click", (e) => {
+    if (state.bracket?.phase === "playing") {
+      handleTwoStep(e.currentTarget, "Sure?", () => {
+        togglePeak();
+        bracketCtrl?.restart();
+      });
+      return;
+    }
     togglePeak();
     bracketCtrl?.restart();
   });

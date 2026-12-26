@@ -51,6 +51,7 @@ export function emptyState() {
     players: defaultPlayers(),
     bracket: null,
     champions: [],
+    seeded: false,
     migrated: false,
     corruptBackupKey: null,
   };
@@ -58,6 +59,33 @@ export function emptyState() {
 
 function safeParse(raw) {
   try { return JSON.parse(raw); } catch { return undefined; }
+}
+
+function backupCorrupt(key, raw) {
+  if (!raw) return null;
+  const backupKey = `${key}.corrupt-latest`;
+  try {
+    if (localStorage.getItem(backupKey) === null) {
+      localStorage.setItem(backupKey, raw);
+    }
+  } catch { /* ignore */ }
+  return backupKey;
+}
+
+export function eraseAllStorage() {
+  try {
+    const toDelete = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith("anime-music-arena") || k.startsWith("shows-"))) {
+        toDelete.push(k);
+      }
+    }
+    for (const k of toDelete) localStorage.removeItem(k);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function loadState() {
@@ -74,22 +102,35 @@ export function loadState() {
   } catch { /* private mode */ }
 
   if (rawSongs !== null || rawMeta !== null) {
-    const parsedSongs = safeParse(rawSongs);
-    const parsedMeta = safeParse(rawMeta) || {};
-    const parsedBracket = safeParse(rawBracket);
-    if (Array.isArray(parsedSongs)) {
+    const parsedSongs = rawSongs !== null ? safeParse(rawSongs) : [];
+    const parsedMeta = rawMeta !== null ? safeParse(rawMeta) : {};
+    const parsedBracket = rawBracket !== null ? safeParse(rawBracket) : null;
+    const songsCorrupt = rawSongs !== null && !Array.isArray(parsedSongs);
+    const metaCorrupt = rawMeta !== null && (!parsedMeta || typeof parsedMeta !== "object");
+
+    if (songsCorrupt || metaCorrupt) {
+      if (songsCorrupt) state.corruptBackupKey = backupCorrupt(KEY_SONGS, rawSongs);
+      if (metaCorrupt) state.corruptBackupKey = state.corruptBackupKey || backupCorrupt(KEY_META, rawMeta);
+      // Fall through to v3 if v4 songs are unparseable.
+      if (!songsCorrupt && Array.isArray(parsedSongs)) {
+        state.songs = dedupeSongs(parsedSongs.map((s) => createSong(s)));
+        state.bracket = rehydrateBracket(deserializeBracket(parsedBracket || null), state.songs.map((s) => s.id));
+        return state;
+      }
+    } else {
       state.songs = dedupeSongs(parsedSongs.map((s) => createSong(s)));
+      state.settings = { ...defaultSettings(), ...(parsedMeta.settings || {}) };
+      if (state.settings.bracketSize > 256) state.settings.bracketSize = 256;
+      state.quizStats = { ...defaultQuizStats(), ...(parsedMeta.quizStats || {}) };
+      state.players = Array.isArray(parsedMeta.players) && parsedMeta.players.length
+        ? parsedMeta.players.map((p) => ({ name: String(p.name || "P").slice(0, 12), score: Number(p.score) || 0 }))
+        : defaultPlayers();
+      state.champions = Array.isArray(parsedMeta.champions) ? parsedMeta.champions : [];
+      state.seeded = Boolean(parsedMeta.seeded || state.songs.length > 0);
+      const savedBracket = deserializeBracket(parsedBracket || null);
+      state.bracket = rehydrateBracket(savedBracket, state.songs.map((s) => s.id));
+      return state;
     }
-    state.settings = { ...defaultSettings(), ...(parsedMeta.settings || {}) };
-    if (state.settings.bracketSize > 256) state.settings.bracketSize = 256;
-    state.quizStats = { ...defaultQuizStats(), ...(parsedMeta.quizStats || {}) };
-    state.players = Array.isArray(parsedMeta.players) && parsedMeta.players.length
-      ? parsedMeta.players.map((p) => ({ name: String(p.name || "P").slice(0, 12), score: Number(p.score) || 0 }))
-      : defaultPlayers();
-    state.champions = Array.isArray(parsedMeta.champions) ? parsedMeta.champions : [];
-    const savedBracket = deserializeBracket(parsedBracket || null);
-    state.bracket = rehydrateBracket(savedBracket, state.songs.map((s) => s.id));
-    return state;
   }
 
   let rawV3 = null;
@@ -104,15 +145,16 @@ export function loadState() {
         ? parsed.players.map((p) => ({ name: String(p.name || "P").slice(0, 12), score: Number(p.score) || 0 }))
         : defaultPlayers();
       state.champions = Array.isArray(parsed.champions) ? parsed.champions : [];
+      state.seeded = Boolean(parsed.seeded || state.songs.length > 0);
       const savedBracket = deserializeBracket(parsed.bracket || null);
       state.bracket = rehydrateBracket(savedBracket, state.songs.map((s) => s.id));
-      saveState(state, { scope: "all" });
+      if (saveState(state, { scope: "all" })) {
+        try { localStorage.removeItem(STORAGE_KEY_V3); } catch { /* ignore */ }
+      }
       return state;
     }
     // Corrupt v3: preserve the raw blob under a single fixed backup key.
-    const backupKey = `${STORAGE_KEY_V3}.corrupt-latest`;
-    try { localStorage.setItem(backupKey, rawV3); } catch { /* ignore */ }
-    state.corruptBackupKey = backupKey;
+    state.corruptBackupKey = backupCorrupt(STORAGE_KEY_V3, rawV3);
   }
 
   // Legacy v2 migration: bare song array, no stats fields.
@@ -153,36 +195,45 @@ export function flushSave() {
   clearTimeout(saveTimer);
   saveTimer = null;
   const s = pendingState;
-  const scopes = new Set(dirtyScopes);
-  pendingState = null;
-  dirtyScopes.clear();
-  try {
-    const writeAll = scopes.has("all");
-    if (writeAll || scopes.has("songs")) {
-      localStorage.setItem(KEY_SONGS, JSON.stringify(s.songs));
+  const writeAll = dirtyScopes.has("all");
+  const targets = writeAll ? ["songs", "bracket", "meta"] : [...dirtyScopes];
+  let allOk = true;
+  for (const t of targets) {
+    try {
+      if (t === "songs") {
+        localStorage.setItem(KEY_SONGS, JSON.stringify(s.songs));
+      } else if (t === "bracket") {
+        localStorage.setItem(KEY_BRACKET, JSON.stringify(s.bracket));
+      } else if (t === "meta") {
+        localStorage.setItem(KEY_META, JSON.stringify({
+          version: 4,
+          savedAt: Date.now(),
+          seeded: Boolean(s.seeded),
+          settings: s.settings,
+          quizStats: s.quizStats,
+          players: s.players,
+          champions: s.champions,
+        }));
+      }
+      dirtyScopes.delete(t);
+    } catch {
+      allOk = false;
     }
-    if (writeAll || scopes.has("bracket")) {
-      localStorage.setItem(KEY_BRACKET, JSON.stringify(s.bracket));
-    }
-    if (writeAll || scopes.has("meta")) {
-      localStorage.setItem(KEY_META, JSON.stringify({
-        version: 4,
-        savedAt: Date.now(),
-        settings: s.settings,
-        quizStats: s.quizStats,
-        players: s.players,
-        champions: s.champions,
-      }));
-    }
-    return true;
-  } catch {
-    return false;
   }
+  if (allOk) {
+    dirtyScopes.delete("all");
+    if (!dirtyScopes.size) pendingState = null;
+  }
+  return allOk;
 }
 
 export function saveState(state, { debounce = false, scope = "all" } = {}) {
   pendingState = state;
-  dirtyScopes.add(scope);
+  if (Array.isArray(scope)) {
+    for (const sc of scope) dirtyScopes.add(sc);
+  } else {
+    dirtyScopes.add(scope);
+  }
   if (debounce) {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flushSave, 150);

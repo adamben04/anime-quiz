@@ -9,7 +9,7 @@ import {
   importApplePlaylist, resolvePreviews, findItunesMatch, applyMatch,
   isSafeMediaUrl, isPreviewExpired, normalizeApplePlaylistUrl,
 } from "./api.js";
-import { defaultQuizStats } from "./store.js";
+import { defaultQuizStats, defaultPlayers, defaultSettings, eraseAllStorage } from "./store.js";
 import { normalizeText, downloadFile, delay } from "./util.js";
 import { handleTwoStep } from "./ui.js";
 
@@ -488,12 +488,16 @@ export function initLibrary(ctx) {
 
   function clearAll(btn) {
     handleTwoStep(btn, "SURE? ERASES ALL", () => {
+      eraseAllStorage();
       state.songs = [];
       state.champions = [];
       state.quizStats = defaultQuizStats();
+      state.players = defaultPlayers();
+      state.settings = defaultSettings();
+      state.seeded = true; // prevents auto-reseed on next reload
       previewAudio.pause();
       playingId = null;
-      ctx.save();
+      ctx.save({ scope: "all" });
       ctx.onSongsChanged?.({ hardReset: true });
       ctx.quizRenderHud?.();
       setStatus("Library cleared. Load the starter pack or import songs.");

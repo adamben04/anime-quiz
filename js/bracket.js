@@ -160,7 +160,7 @@ export function vote(state, side) {
   const finishesRound = nextIdx >= state.matches.length;
 
   if (finishesRound) {
-    state.history.push(snapshotBracket(state));
+    state.history.push({ kind: "round", snapshot: snapshotBracket(state), winnerId });
   } else {
     state.history.push({ kind: "match", matchIndex: prevMatchIndex, nextLen: prevNextLen, winnerId });
   }
@@ -183,12 +183,16 @@ export function undo(state) {
     state.next.length = Math.min(state.next.length, entry.nextLen);
     state.phase = "playing";
     state.championId = null;
+    state.lastUndoneWinnerId = entry.winnerId || null;
     return true;
   }
-  const prev = deserializeBracket(entry);
+  const snap = entry && typeof entry === "object" && entry.kind === "round" ? entry.snapshot : entry;
+  const winnerId = entry && typeof entry === "object" && entry.kind === "round" ? (entry.winnerId || null) : null;
+  const prev = deserializeBracket(snap);
   if (!prev) return false;
   prev.history = state.history;
   Object.assign(state, prev);
+  state.lastUndoneWinnerId = winnerId;
   return true;
 }
 

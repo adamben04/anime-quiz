@@ -59,6 +59,25 @@ test("Anidle compareGuess computes exact, partial, up, and down correctly", () =
   assert.equal(diff.exact, false);
   assert.equal(diff.year.state, "up");      // 2013 < 2020
   assert.equal(diff.episodes.state, "down"); // 94 > 47
+  // Genre cell must show ALL of the guess's genres, not just the first —
+  // partial credit comes from any shared genre (e.g. Solo Leveling's
+  // Fantasy vs AoT's Action), which must be visible to the player.
+  assert.equal(diff.genre.val, aot.genres.join(" / "));
+  const solo = SHOWS_DATA.find((s) => s.id === "solo-leveling");
+  const mushoku = SHOWS_DATA.find((s) => s.name === "Mushoku Tensei");
+  const partial = compareGuess(solo, mushoku);
+  assert.equal(partial.genre.state, "partial"); // shares Fantasy, not Action
+  assert.equal(partial.genre.val, "Action / Fantasy");
+  assert.equal(compareGuess(aot, mushoku).genre.state, "no"); // shares neither Action nor Dark
+});
+
+test("SHOWS_DATA statuses match AniList-verified airing state (Dec 2026)", () => {
+  const byName = (n) => SHOWS_DATA.find((s) => s.name === n);
+  // Latest seasons all FINISHED with nothing currently airing (AniList, Dec 2026):
+  for (const n of ["Solo Leveling", "The Apothecary Diaries", "Bleach", "Jujutsu Kaisen", "Demon Slayer", "My Hero Academia", "Re:Zero", "Dr. Stone", "Kaiju No. 8", "Hell's Paradise", "Pokémon"]) {
+    assert.equal(byName(n).status, "Finished", `${n} should be Finished (no season airing)`);
+  }
+  assert.equal(byName("One Piece").status, "Airing"); // weekly ongoing
 });
 
 test("buildImpostorRound returns 4 unique shows with 1 valid impostor", () => {

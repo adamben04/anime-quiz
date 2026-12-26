@@ -11,7 +11,7 @@ export function compareGuess(guess, target) {
   return {
     year: { val: guess.year, state: yearDir },
     studio: { val: guess.studio, state: guess.studio === target.studio ? "ok" : "no" },
-    genre: { val: guess.genres[0], state: genreState },
+    genre: { val: guess.genres.join(" / "), state: genreState },
     source: { val: guess.source, state: guess.source === target.source ? "ok" : "no" },
     episodes: { val: guess.episodes, state: epDir },
     status: { val: guess.status, state: guess.status === target.status ? "ok" : "no" },
@@ -47,11 +47,15 @@ export function mountAnidle(container, { toast }) {
     const emojiFor = (st) => st === "ok" ? "🟩" : (st === "partial" ? "🟨" : (st === "up" ? "⬆️" : (st === "down" ? "⬇️" : "⬛")));
     const lines = [
       `Anidle ${guesses.some((g) => g.cmp.exact) ? guesses.length : "X"}/${MAX_GUESSES}`,
-      ...guesses.map((g) => [g.cmp.year, g.cmp.studio, g.cmp.genre, g.cmp.source, g.cmp.episodes, g.cmp.status].map((c) => emojiFor(c.state)).join("")),
+      ...guesses.map((g) => [g.cmp.year, g.cmp.genre, g.cmp.source, g.cmp.episodes, g.cmp.status].map((c) => emojiFor(c.state)).join("")),
     ];
-    navigator.clipboard?.writeText(lines.join("\n"))
-      .then(() => toast("Copied result!"))
-      .catch(() => toast("Copy failed"));
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(lines.join("\n"))
+        .then(() => toast("Copied result!"))
+        .catch(() => toast("Copy failed"));
+    } else {
+      toast("Copy failed");
+    }
   }
 
   function render() {
@@ -61,7 +65,7 @@ export function mountAnidle(container, { toast }) {
 
     const bar = document.createElement("div");
     bar.className = "g-stat-bar";
-    bar.innerHTML = `<span>Guess: <strong>${guesses.length} / ${MAX_GUESSES}</strong></span><span>🟩 Match · 🟨 Close · ↑↓ Higher/Lower</span>`;
+    bar.innerHTML = `<span>Guess: <strong>${guesses.length} / ${MAX_GUESSES}</strong></span><span>🟩 Match · 🟨 Shares a genre · ▲▼ Answer higher/lower</span>`;
     wrap.appendChild(bar);
 
     if (!done) {
@@ -119,9 +123,10 @@ export function mountAnidle(container, { toast }) {
       // Clear labeled header row (zero cryptic abbreviations!)
       const head = document.createElement("div");
       head.className = "anidle-head";
-      for (const h of ["Show", "Year", "Genre", "Source", "Eps", "Status"]) {
+      for (const h of ["Show", "Year", "Genre", "Source", "Episodes", "Status"]) {
         const s = document.createElement("span");
         s.textContent = h;
+        if (h === "Status") s.title = "Airing = a season is airing right now · Finished = not airing right now";
         head.appendChild(s);
       }
       table.appendChild(head);
@@ -138,7 +143,7 @@ export function mountAnidle(container, { toast }) {
         const cols = [
           [String(g.cmp.year.val), g.cmp.year.state],
           [g.cmp.genre.val, g.cmp.genre.state],
-          [g.cmp.source.val.replace("Light Novel", "LN"), g.cmp.source.state],
+          [g.cmp.source.val, g.cmp.source.state],
           [String(g.cmp.episodes.val), g.cmp.episodes.state],
           [g.cmp.status.val, g.cmp.status.state],
         ];

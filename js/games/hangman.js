@@ -35,7 +35,7 @@ export function mountHangman(container, { toast }) {
 
     const bar = document.createElement("div");
     bar.className = "g-stat-bar";
-    bar.innerHTML = `<span>${target.year} · ${target.genres[0]}</span><span>Misses: <strong>${misses} / ${MAX_MISS}</strong></span>`;
+    bar.innerHTML = `<span>Misses: <strong>${misses} / ${MAX_MISS}</strong></span>`;
     wrap.appendChild(bar);
 
     // Clear word-by-word groups so multi-word titles ALWAYS show proper spaces!

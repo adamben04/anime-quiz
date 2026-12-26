@@ -1457,8 +1457,8 @@ html[data-theme="light"] .conn-solved { color: #0f172a; }
   background: var(--surface); border: 1px solid var(--border); color: var(--muted);
 }
 .anidle-tcell.is-title { justify-content: flex-start; text-align: left; padding: 4px 6px; color: var(--text); font-family: var(--font-display); font-size: 11px; }
-.anidle-tcell.is-ok { background: #059669; border-color: #10b981; color: #fff; }
-.anidle-tcell.is-partial, .anidle-tcell.is-up, .anidle-tcell.is-down { background: #d97706; border-color: #f59e0b; color: #fff; }
+.anidle-tcell.is-ok { background: #047857; border-color: #059669; color: #fff; }
+.anidle-tcell.is-partial, .anidle-tcell.is-up, .anidle-tcell.is-down { background: #b45309; border-color: #d97706; color: #fff; }
 
 .hangman-word { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 20px; padding: 22px 12px; }
 .hm-word-group { display: inline-flex; gap: 5px; align-items: flex-end; }

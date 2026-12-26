@@ -3,7 +3,7 @@ import { SHOWS_DATA } from "../data/shows-data.js";
 const shuffle = (arr) => arr.slice().sort(() => Math.random() - 0.5);
 
 export function mountPosterQuiz(container, { toast }) {
-  let mode = "zoom"; // "zoom" | "blur"
+  let mode = "blur"; // default to Blurred (user preferred it over easy zoom)
   let score = 0;
   let stage = 0; // 0..3 -> 4 stages of clarity
   let target = null;
@@ -11,14 +11,15 @@ export function mountPosterQuiz(container, { toast }) {
   let picked = null;
   let origin = "50% 50%";
 
-  const zoomLevels = [3.6, 2.5, 1.7, 1.0];
-  const blurLevels = [24, 14, 7, 0];
-  const stagePts = [400, 250, 150, 75];
+  // Much tighter zoom levels so Zoomed In is genuinely hard!
+  const zoomLevels = [7.5, 4.5, 2.5, 1.0];
+  const blurLevels = [32, 18, 8, 0];
+  const stagePts = [500, 300, 150, 75];
 
   function nextRound() {
     target = SHOWS_DATA[Math.floor(Math.random() * SHOWS_DATA.length)];
     options = shuffle([target, ...shuffle(SHOWS_DATA.filter((s) => s.id !== target.id)).slice(0, 3)]);
-    origin = `${20 + Math.floor(Math.random() * 60)}% ${15 + Math.floor(Math.random() * 55)}%`;
+    origin = `${15 + Math.floor(Math.random() * 70)}% ${15 + Math.floor(Math.random() * 70)}%`;
     stage = 0;
     picked = null;
     render();
@@ -36,7 +37,7 @@ export function mountPosterQuiz(container, { toast }) {
 
     const seg = document.createElement("div");
     seg.className = "seg-row";
-    for (const [id, lbl] of [["zoom", "Zoomed In"], ["blur", "Blurred"]]) {
+    for (const [id, lbl] of [["blur", "Blurred"], ["zoom", "Extreme Zoom"]]) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "seg-btn"; b.textContent = lbl;
       b.setAttribute("aria-pressed", String(mode === id));
@@ -88,7 +89,7 @@ export function mountPosterQuiz(container, { toast }) {
     if (picked === null) {
       const rev = document.createElement("button");
       rev.type = "button"; rev.className = "action-btn secondary";
-      rev.textContent = stage < 3 ? `Reveal More (${stage + 1}/4)` : "Max Clarity";
+      rev.textContent = stage < 3 ? `Clearer Clue (${stage + 1}/4)` : "Max Clarity";
       rev.disabled = stage >= 3;
       rev.onclick = () => { if (stage < 3) { stage += 1; render(); } };
       wrap.appendChild(rev);

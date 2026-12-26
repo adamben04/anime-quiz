@@ -61,14 +61,14 @@ export function mountAnidle(container, { toast }) {
 
     const bar = document.createElement("div");
     bar.className = "g-stat-bar";
-    bar.innerHTML = `<span>Guesses: <strong>${guesses.length} / ${MAX_GUESSES}</strong></span><span>6 Clues</span>`;
+    bar.innerHTML = `<span>Guess: <strong>${guesses.length} / ${MAX_GUESSES}</strong></span><span>🟩 Match · 🟨 Close · ↑↓ Higher/Lower</span>`;
     wrap.appendChild(bar);
 
     if (!done) {
       const input = document.createElement("input");
       input.type = "search";
       input.className = "field";
-      input.placeholder = "Type an anime name…";
+      input.placeholder = "Type an anime name to guess…";
       input.value = query;
       input.addEventListener("input", () => { query = input.value; renderList(); });
       wrap.appendChild(input);
@@ -95,9 +95,9 @@ export function mountAnidle(container, { toast }) {
       const res = document.createElement("div");
       res.className = `reveal-card ${guesses.some((g) => g.cmp.exact) ? "is-correct" : "is-wrong"}`;
       res.innerHTML = `
-        <p class="reveal-headline">${guesses.some((g) => g.cmp.exact) ? "SOLVED" : "OUT OF TRIES"}</p>
+        <p class="reveal-headline">${guesses.some((g) => g.cmp.exact) ? "SOLVED!" : "OUT OF TRIES"}</p>
         <p class="reveal-title"></p>
-        <p class="reveal-meta">${target.year} · ${target.studio} · ${target.source} · ${target.episodes} ep</p>
+        <p class="reveal-meta">${target.year} · ${target.genre} · ${target.source} · ${target.episodes} eps · ${target.status}</p>
       `;
       res.querySelector(".reveal-title").textContent = target.name;
       wrap.appendChild(res);
@@ -113,35 +113,45 @@ export function mountAnidle(container, { toast }) {
     }
 
     if (guesses.length) {
-      const grid = document.createElement("div");
-      grid.className = "anidle-grid";
-      for (const g of guesses.slice().reverse()) {
-        const card = document.createElement("div");
-        card.className = "anidle-row";
-        const name = document.createElement("div");
-        name.className = "anidle-name";
-        name.textContent = g.show.name;
-        const cells = document.createElement("div");
-        cells.className = "anidle-cells";
-        const items = [
-          ["YR", g.cmp.year.val, g.cmp.year.state],
-          ["ST", g.cmp.studio.val.split(" ")[0], g.cmp.studio.state],
-          ["GN", g.cmp.genre.val, g.cmp.genre.state],
-          ["SC", g.cmp.source.val.split(" ")[0], g.cmp.source.state],
-          ["EP", g.cmp.episodes.val, g.cmp.episodes.state],
-          ["ST", g.cmp.status.val.slice(0, 3), g.cmp.status.state],
-        ];
-        for (const [k, v, st] of items) {
-          const cell = document.createElement("span");
-          const arrow = st === "up" ? " ↑" : (st === "down" ? " ↓" : "");
-          cell.className = `anidle-cell is-${st}`;
-          cell.textContent = `${k}: ${v}${arrow}`;
-          cells.appendChild(cell);
-        }
-        card.append(name, cells);
-        grid.appendChild(card);
+      const table = document.createElement("div");
+      table.className = "anidle-table";
+
+      // Clear labeled header row (zero cryptic abbreviations!)
+      const head = document.createElement("div");
+      head.className = "anidle-head";
+      for (const h of ["Show", "Year", "Genre", "Source", "Eps", "Status"]) {
+        const s = document.createElement("span");
+        s.textContent = h;
+        head.appendChild(s);
       }
-      wrap.appendChild(grid);
+      table.appendChild(head);
+
+      for (const g of guesses.slice().reverse()) {
+        const row = document.createElement("div");
+        row.className = "anidle-trow";
+
+        const titleCell = document.createElement("div");
+        titleCell.className = `anidle-tcell is-title${g.cmp.exact ? " is-ok" : ""}`;
+        titleCell.textContent = g.show.name;
+        row.appendChild(titleCell);
+
+        const cols = [
+          [String(g.cmp.year.val), g.cmp.year.state],
+          [g.cmp.genre.val, g.cmp.genre.state],
+          [g.cmp.source.val.replace("Light Novel", "LN"), g.cmp.source.state],
+          [String(g.cmp.episodes.val), g.cmp.episodes.state],
+          [g.cmp.status.val, g.cmp.status.state],
+        ];
+        for (const [val, st] of cols) {
+          const cell = document.createElement("div");
+          const arrow = st === "up" ? " ▲" : (st === "down" ? " ▼" : "");
+          cell.className = `anidle-tcell is-${st}`;
+          cell.textContent = `${val}${arrow}`;
+          row.appendChild(cell);
+        }
+        table.appendChild(row);
+      }
+      wrap.appendChild(table);
     }
 
     container.appendChild(wrap);

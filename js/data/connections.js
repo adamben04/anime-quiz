@@ -1,31 +1,31 @@
-// Curated 4x4 Connections puzzles (4 groups of 4 anime titles per board).
+// Curated 4x4 Connections puzzles — fun, recognizable show/plot themes (NO obscure studios!).
 
 export const CONNECTIONS_BOARDS = [
   {
-    name: "Classic Pack",
+    name: "Mainstream Mix",
     groups: [
-      { label: "Studio MAPPA Hits", color: "gold", items: ["Jujutsu Kaisen", "Chainsaw Man", "Hell's Paradise", "Dororo"] },
-      { label: "Mind-Game / Thriller", color: "blue", items: ["Death Note", "Code Geass", "Steins;Gate", "Erased"] },
-      { label: "Big Shonen (200+ eps)", color: "green", items: ["One Piece", "Naruto", "Bleach", "Fairy Tail"] },
-      { label: "Isekai Worlds", color: "coral", items: ["Re:Zero", "Mushoku Tensei", "No Game No Life", "Shield Hero"] },
+      { label: "Time Travel / Loops", color: "gold", items: ["Steins;Gate", "Erased", "Re:Zero", "Tokyo Revengers"] },
+      { label: "Mind-Game Geniuses", color: "blue", items: ["Death Note", "Code Geass", "Classroom of the Elite", "No Game No Life"] },
+      { label: "200+ Episode Shonen", color: "green", items: ["One Piece", "Naruto", "Bleach", "Fairy Tail"] },
+      { label: "Transported to Another World", color: "coral", items: ["Sword Art Online", "Mushoku Tensei", "Shield Hero", "Slime Isekai"] },
     ],
   },
   {
-    name: "Vibe Check",
+    name: "Action & Feels",
     groups: [
-      { label: "Studio Bones Bangers", color: "gold", items: ["FMAB", "Mob Psycho 100", "My Hero Academia", "Soul Eater"] },
-      { label: "Time Loop / Travel", color: "blue", items: ["Tokyo Revengers", "Erased", "Re:Zero", "Steins;Gate"] },
-      { label: "Studio Madhouse", color: "green", items: ["Hunter x Hunter", "One Punch Man", "Parasyte", "Frieren"] },
-      { label: "Feature Films / Short Gems", color: "coral", items: ["Your Name", "Spirited Away", "Cyberpunk", "Death Parade"] },
-    ],
-  },
-  {
-    name: "Action & Hype",
-    groups: [
-      { label: "Demon / Devil Hunters", color: "gold", items: ["Demon Slayer", "Chainsaw Man", "Jujutsu Kaisen", "Dororo"] },
+      { label: "Fight Demons / Devils / Curses", color: "gold", items: ["Demon Slayer", "Jujutsu Kaisen", "Chainsaw Man", "Hell's Paradise"] },
       { label: "Sports & Egos", color: "blue", items: ["Blue Lock", "Kuroko's Basketball", "Haikyuu!!", "Hajime no Ippo"] },
-      { label: "Mecha Classics", color: "green", items: ["Evangelion", "Code Geass", "86 -Eighty Six-", "Darling in the FranXX"] },
-      { label: "Pierrot Long-Runners", color: "coral", items: ["Naruto", "Bleach", "Black Clover", "Boruto"] },
+      { label: "Giant Robots / Mecha", color: "green", items: ["Evangelion", "Code Geass", "86 -Eighty Six-", "Darling in the FranXX"] },
+      { label: "Will Make You Cry", color: "coral", items: ["Your Lie in April", "Violet Evergarden", "Your Name", "Ranking of Kings"] },
+    ],
+  },
+  {
+    name: "Deadly Worlds",
+    groups: [
+      { label: "Kid / Teen Survival", color: "gold", items: ["Promised Neverland", "Attack on Titan", "Akame ga Kill!", "Tower of God"] },
+      { label: "OP Main Characters", color: "blue", items: ["One Punch Man", "Mob Psycho 100", "Solo Leveling", "Dragon Ball Z"] },
+      { label: "Spies, Assassins & Crime", color: "green", items: ["Spy x Family", "Assassination Classroom", "Cowboy Bebop", "Death Parade"] },
+      { label: "Classic Childhood Legends", color: "coral", items: ["Pokémon", "Yu-Gi-Oh!", "Digimon", "Naruto"] },
     ],
   },
 ];

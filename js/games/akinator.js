@@ -2,6 +2,17 @@ import { SHOWS_DATA } from "../data/shows-data.js";
 
 const shuffle = (arr) => arr.slice().sort(() => Math.random() - 0.5);
 
+function broadEra(y) {
+  if (y < 2010) return "Classic era (pre-2010)";
+  if (y < 2020) return "2010s era";
+  return "Modern era (2020+)";
+}
+function lenLabel(ep) {
+  if (ep <= 13) return "Short series or movie";
+  if (ep <= 50) return "Medium length (1–2 seasons)";
+  return "Long-running series (50+ eps)";
+}
+
 export function mountAkinator(container, { toast }) {
   let score = 0;
   let target = null;
@@ -12,12 +23,13 @@ export function mountAkinator(container, { toast }) {
 
   function nextRound() {
     target = SHOWS_DATA[Math.floor(Math.random() * SHOWS_DATA.length)];
+    // Hard -> Easy (no exact year leak on clue 1!)
     clues = [
-      `Released in ${target.year} (${target.status})`,
-      `Adapted from: ${target.source}`,
-      `Studio: ${target.studio} · ${target.episodes} episodes`,
+      `${broadEra(target.year)} · ${lenLabel(target.episodes)}`,
+      `Genre: ${target.genre} · Source: ${target.source}`,
+      `Status: ${target.status} · MAL ${target.malScore.toFixed(1)}★ range`,
       `3-word clue: ${target.threeWords}`,
-      `Bad summary: ${target.badSummary}`,
+      `Summary: ${target.badSummary}`,
     ];
     shown = 1;
     picked = null;

@@ -1,6 +1,10 @@
 import { SHOWS_DATA } from "../data/shows-data.js";
 
-const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const KB_ROWS = [
+  "QWERTYUIOP".split(""),
+  "ASDFGHJKL".split(""),
+  "ZXCVBNM".split(""),
+];
 const MAX_MISS = 6;
 
 export function mountHangman(container, { toast }) {
@@ -34,36 +38,50 @@ export function mountHangman(container, { toast }) {
     bar.innerHTML = `<span>${target.year} · ${target.genres[0]}</span><span>Misses: <strong>${misses} / ${MAX_MISS}</strong></span>`;
     wrap.appendChild(bar);
 
+    // Clear word-by-word groups so multi-word titles ALWAYS show proper spaces!
     const display = document.createElement("div");
     display.className = "hangman-word";
-    display.textContent = target.name.toUpperCase().split("").map((ch) => {
-      if (!/[A-Z]/.test(ch)) return ch === " " ? "   " : ch;
-      return (guessed.has(ch) || lost) ? ch : "_";
-    }).join(" ");
+    const words = target.name.toUpperCase().split(" ");
+    for (const word of words) {
+      const wg = document.createElement("span");
+      wg.className = "hm-word-group";
+      for (const ch of word.split("")) {
+        const slot = document.createElement("span");
+        const isLetter = /[A-Z]/.test(ch);
+        slot.className = isLetter ? "hm-slot" : "hm-punct";
+        slot.textContent = (!isLetter || guessed.has(ch) || lost) ? ch : "";
+        wg.appendChild(slot);
+      }
+      display.appendChild(wg);
+    }
     wrap.appendChild(display);
 
     if (!done) {
       const kb = document.createElement("div");
-      kb.className = "hangman-kb";
-      for (const ch of ALPHABET) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "kb-key";
-        const used = guessed.has(ch);
-        if (used) {
-          b.disabled = true;
-          b.classList.add(target.name.toUpperCase().includes(ch) ? "is-hit" : "is-miss");
+      kb.className = "hangman-kb-rows";
+      for (const rowKeys of KB_ROWS) {
+        const row = document.createElement("div");
+        row.className = "hangman-kb-row";
+        for (const ch of rowKeys) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "kb-key";
+          if (guessed.has(ch)) {
+            b.disabled = true;
+            b.classList.add(target.name.toUpperCase().includes(ch) ? "is-hit" : "is-miss");
+          }
+          b.textContent = ch;
+          b.onclick = () => {
+            if (guessed.has(ch)) return;
+            guessed.add(ch);
+            if (!target.name.toUpperCase().includes(ch)) misses += 1;
+            if (isSolved()) toast("Solved!");
+            else if (misses >= MAX_MISS) toast(`It was ${target.name}`);
+            render();
+          };
+          row.appendChild(b);
         }
-        b.textContent = ch;
-        b.onclick = () => {
-          if (guessed.has(ch)) return;
-          guessed.add(ch);
-          if (!target.name.toUpperCase().includes(ch)) misses += 1;
-          if (isSolved()) toast("Solved!");
-          else if (misses >= MAX_MISS) toast(`It was ${target.name}`);
-          render();
-        };
-        kb.appendChild(b);
+        kb.appendChild(row);
       }
       wrap.appendChild(kb);
     } else {

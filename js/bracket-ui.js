@@ -34,7 +34,7 @@ export function initBracket(ctx) {
         if (!ok) return;
         ctx.save({ debounce: true });
         const cur = currentMatch(state.bracket);
-        if (cur && (cur.leftId === song.id || cur.rightId === song.id) && song.artworkUrl) {
+        if (cur && (cur.leftId === song.id || cur.rightId === song.id) && song.artworkUrl && !state.settings.blindBracket) {
           artEl.src = song.artworkUrl;
           artEl.hidden = false;
         }
@@ -91,9 +91,10 @@ export function initBracket(ctx) {
     updatePreviewButtons();
   }
 
-  function setCard(panel, voteBtn, artEl, winsEl, song, emptyTitle = "—", emptySubtitle = "") {
+  function setCard(panel, voteBtn, artEl, winsEl, song, emptyTitle = "—", emptySubtitle = "", blindLabel = "") {
     if (!song) {
       panel.classList.add("is-disabled");
+      panel.classList.remove("is-blind");
       voteBtn.disabled = true;
       voteBtn.querySelector(".panel-song").textContent = emptyTitle;
       voteBtn.querySelector(".panel-anime").textContent = emptySubtitle;
@@ -103,8 +104,19 @@ export function initBracket(ctx) {
       voteBtn.setAttribute("aria-label", emptyTitle);
       return;
     }
+    const isBlind = Boolean(state.settings.blindBracket);
     panel.classList.remove("is-disabled");
+    panel.classList.toggle("is-blind", isBlind);
     voteBtn.disabled = false;
+    if (isBlind) {
+      voteBtn.querySelector(".panel-song").textContent = blindLabel || "MYSTERY";
+      voteBtn.querySelector(".panel-anime").textContent = "Tap PLAY & vote by sound";
+      winsEl.textContent = "";
+      artEl.hidden = true;
+      artEl.removeAttribute("src");
+      voteBtn.setAttribute("aria-label", `Vote for ${blindLabel || "track"}`);
+      return;
+    }
     voteBtn.querySelector(".panel-song").textContent = song.title;
     voteBtn.querySelector(".panel-anime").textContent =
       song.anime || song.artist || "";
@@ -181,9 +193,9 @@ export function initBracket(ctx) {
     refs.bracketMatchHud.textContent = `${progress.current} / ${Math.max(1, progress.total)}`;
     const match = currentMatch(b);
     setCard(refs.leftPanel, refs.leftVote, refs.leftArt, refs.leftWins,
-      match ? ctx.byId(match.leftId) : null);
+      match ? ctx.byId(match.leftId) : null, "—", "", "TRACK A");
     setCard(refs.rightPanel, refs.rightVote, refs.rightArt, refs.rightWins,
-      match ? ctx.byId(match.rightId) : null);
+      match ? ctx.byId(match.rightId) : null, "—", "", "TRACK B");
     refs.undoBtn.disabled = !canUndo(b);
     updatePreviewButtons();
     warmCurrentMatchArt(match);
@@ -252,11 +264,12 @@ export function initBracket(ctx) {
     previewAudio.currentTime = 0;
     previewAudio.play().then(() => {
       updatePreviewButtons();
+      const isBlind = Boolean(state.settings.blindBracket);
       setMediaSession({
-        title: song.title,
-        artist: song.artist || "",
-        album: song.anime || "Anime Aux Bracket",
-        artworkUrl: song.artworkUrl || "",
+        title: isBlind ? (side === "left" ? "Track A" : "Track B") : song.title,
+        artist: isBlind ? "Blind Bracket" : (song.artist || ""),
+        album: isBlind ? "Vote by sound!" : (song.anime || "Anime Aux Bracket"),
+        artworkUrl: isBlind ? "" : (song.artworkUrl || ""),
         onPlay: () => { previewAudio.play().catch(() => {}); updatePreviewButtons(); },
         onPause: () => { previewAudio.pause(); updatePreviewButtons(); },
       });

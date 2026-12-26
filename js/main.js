@@ -32,6 +32,7 @@ const refs = {
   bracketMatchHud: $("bracket-match-hud"),
   bracketEraBtn: $("bracket-era-btn"),
   bracketPeakBtn: $("bracket-peak-btn"),
+  bracketBlindBtn: $("bracket-blind-btn"),
   bracketRoundBar: $("bracket-round-bar"),
   bracketSizeChips: [...document.querySelectorAll("[data-size]")],
   bracketGate: $("bracket-gate"),
@@ -388,6 +389,21 @@ function bootstrap() {
   });
   syncEraButtons();
   syncPeakButtons();
+
+  function syncBlindButton() {
+    const on = Boolean(state.settings.blindBracket);
+    if (!refs.bracketBlindBtn) return;
+    refs.bracketBlindBtn.setAttribute("aria-pressed", String(on));
+    refs.bracketBlindBtn.classList.toggle("is-blind-on", on);
+  }
+  refs.bracketBlindBtn?.addEventListener("click", () => {
+    state.settings.blindBracket = !state.settings.blindBracket;
+    saveState(state, { scope: "meta" });
+    syncBlindButton();
+    bracketCtrl?.render();
+    toast(state.settings.blindBracket ? "BLIND mode ON (titles & art hidden)" : "BLIND mode OFF");
+  });
+  syncBlindButton();
 
   function applyTheme() {
     const isLight = state.settings.theme === "light";

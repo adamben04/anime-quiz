@@ -1,6 +1,6 @@
 // Bump CACHE_VERSION whenever precached assets change. The app shell is
 // versioned here only (no ?v= query strings to drift out of sync).
-const CACHE_VERSION = "v67";
+const CACHE_VERSION = "v68";
 const STATIC_CACHE = `anime-music-arena-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `anime-music-arena-runtime-${CACHE_VERSION}`;
 // Persistent audio cache survives app shell version bumps so Road Trip Packs stay offline.
@@ -148,7 +148,7 @@ async function handleNavigate(request) {
 
 async function staleWhileRevalidate(event, request, cacheName) {
   const cache = await caches.open(cacheName);
-  const cached = await cache.match(request, { ignoreSearch: true });
+  const cached = await cache.match(request);
   const networkFetch = fetch(request)
     .then((response) => {
       if (response && response.ok) cache.put(request, response.clone());

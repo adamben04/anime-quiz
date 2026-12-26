@@ -33,21 +33,26 @@ for (const file of ["shows.html", "manifest.webmanifest"]) {
 }
 fs.cpSync(path.join(root, "icons"), path.join(dist, "icons"), { recursive: true });
 
-// Rewrite index.html to point to single bundled app.js
+// Extract CACHE_VERSION so dist/index.html busts cached CSS/JS atomically on every deploy.
+const swSrc = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
+const verMatch = swSrc.match(/const CACHE_VERSION = "([^"]+)";/);
+const ver = verMatch ? verMatch[1] : String(Date.now());
+
+// Rewrite index.html to point to single bundled app.js & versioned styles.css
 let html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-html = html.replace('<script type="module" src="./js/main.js"></script>', '<script type="module" src="./app.js"></script>');
+html = html.replace('<link rel="stylesheet" href="./styles.css">', `<link rel="stylesheet" href="./styles.css?v=${ver}">`);
+html = html.replace('<script type="module" src="./js/main.js"></script>', `<script type="module" src="./app.js?v=${ver}"></script>`);
 fs.writeFileSync(path.join(dist, "index.html"), html);
 
-// Rewrite service-worker.js APP_SHELL to cache the bundled app.js instead of 18 individual modules
-let sw = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
-sw = sw.replace(
+// Rewrite service-worker.js APP_SHELL to cache the exact versioned bundle URLs
+let sw = swSrc.replace(
   /const APP_SHELL = \[[\s\S]*?\];/,
   `const APP_SHELL = [
   "./",
   "./index.html",
   "./shows.html",
-  "./styles.css",
-  "./app.js",
+  "./styles.css?v=${ver}",
+  "./app.js?v=${ver}",
   "./manifest.webmanifest",
   "./icons/icon-192.svg",
   "./icons/icon-512.svg",

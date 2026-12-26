@@ -138,6 +138,37 @@ let quizCtrl = null;
 let auxCtrl = null;
 let libraryCtrl = null;
 
+const PEAK_TITANS = new Set([
+  "idol", "bling bang bang born", "kick back", "kaikai kitan", "specialz", "otonoke",
+  "gurenge", "unravel", "blue bird", "silhouette", "shinzou wo sasageyo", "guren no yumiya",
+  "the rumbling", "a cruel angel s thesis", "again", "departure", "colors", "the world",
+  "tank", "crossing field", "hikaru nara", "bloody stream", "sono chi no sadame",
+  "hacking to the gate", "sorairo days", "99", "99 9", "the hero", "inferno", "peace sign",
+  "the day", "black catcher", "black rover", "haruka mirai", "mixed nuts", "comedy",
+  "yusha", "haru", "suzume", "zenzenzense", "sparkle", "nandemonaiya", "uchiage hanabi",
+  "akuma no ko", "red swan", "ao no sumika", "lost in paradise", "kaibutsu", "shukufuku",
+  "hana ni natte", "cry baby", "we are", "over the top", "bink s sake", "renai circulation",
+  "fukashigi no karte", "daddy daddy do", "love dramatic", "database", "fly high",
+  "imagination", "hikari are", "let me hear", "flyers", "goya no machiawase",
+  "kyouran hey kids", "resonance", "papermoon", "abnormalize", "namae no nai kaibutsu",
+  "my soul your beats", "connect", "only my railgun", "secret base", "aoi shiori",
+  "shiki no uta", "battlecry", "mukanjyo", "paradox", "river", "sakura mitsutsuki",
+  "samurai heart", "re re", "melissa", "period", "hologram", "rain", "shunkan sentimental",
+  "alones", "asterisk", "after dark", "ranbu no melody", "haruka kanata", "sign",
+  "zankyosanka", "homura", "level", "abyss", "on the way", "fatal", "mephisto",
+  "kizuna no kiseki", "mugen", "you say run", "kawaki wo ameku", "il vento d oro",
+  "roundabout", "last train home", "voracity", "redo", "styx helix", "clattanoia",
+  "wind", "kimi no shiranai monogatari", "platinum disco", "you see big girl",
+  "youseebiggirl t t", "ashes on the fire", "duvet", "i really want to stay at your house",
+  "sora ni utaeba", "odd future", "polaris", "sadness and sorrow", "next to you",
+]);
+
+function peakScore(song) {
+  const normTitle = String(song.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const isTitan = PEAK_TITANS.has(normTitle) ? 1000000 : 0;
+  return isTitan + (song.rank || 0);
+}
+
 const ctx = {
   state,
   refs,
@@ -151,8 +182,8 @@ const ctx = {
       (era === "all" || s.era === era)
     );
     if (state.settings.peakOnly) {
-      // Peak / Mainstream mode: sort by real Deezer streaming rank descending.
-      return list.slice().sort((a, b) => (b.rank || 0) - (a.rank || 0));
+      // Hybrid PEAK ranking: all-time YouTube/Spotify anime titans first, real Deezer rank as tie-breaker.
+      return list.slice().sort((a, b) => peakScore(b) - peakScore(a));
     }
     return list;
   },

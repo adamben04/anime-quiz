@@ -594,7 +594,16 @@ export function initLibrary(ctx) {
     setStatus(state.settings.workerUrl ? "Worker URL saved." : "Worker URL cleared.");
   });
 
+  function stopPreview() {
+    if (playingId !== null) {
+      playingId = null;
+      previewAudio.pause();
+      previewAudio.currentTime = 0;
+      render({ force: true });
+    }
+  }
+
   delay(0).then(() => render({ force: true }));
 
-  return { render, setStatus, resolveAll, loadStarter, mergeSongs };
+  return { render, setStatus, resolveAll, loadStarter, mergeSongs, stopPreview };
 }

@@ -85,7 +85,10 @@ export function initBracket(ctx) {
     playToken += 1;
     previewSide = null;
     resolvingSide = null;
-    fadeOutAndPause(previewAudio, 100);
+    cancelFade(previewAudio);
+    previewAudio.pause();
+    previewAudio.currentTime = 0;
+    updatePreviewButtons();
   }
 
   function setCard(panel, voteBtn, artEl, winsEl, song, emptyTitle = "—", emptySubtitle = "") {
@@ -239,6 +242,10 @@ export function initBracket(ctx) {
       ctx.libraryRender?.();
     }
 
+    if (token !== playToken || !currentSong(side) || currentSong(side).id !== song.id) {
+      updatePreviewButtons();
+      return;
+    }
     cancelFade(previewAudio);
     previewSide = side;
     previewAudio.src = song.previewUrl;

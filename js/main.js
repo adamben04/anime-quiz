@@ -225,6 +225,7 @@ function switchContext(screenId) {
     if (screenId !== "arena-quiz") quizCtrl?.stop();
     if (screenId !== "arena-aux") auxCtrl?.stop();
     if (screenId !== "arena-bracket") bracketCtrl?.stopPreview();
+    if (screenId !== "arena-library") libraryCtrl?.stopPreview();
     const deck = document.querySelector(".screen-deck");
     if (deck) deck.scrollTop = 0;
   });
@@ -286,11 +287,22 @@ function bootstrap() {
     libraryCtrl.render({ force: true });
   }
 
-  // Hydrate permanent deezerId + static 500x500 album art + real Deezer rank score.
-  // Also repair any previously mis-matched deezerId/previewUrl on returning phones.
+  // Hydrate permanent deezerId + static 500x500 album art + real Deezer rank score,
+  // AND backfill missing anime/era from the curated catalog (fixes duplicate artist labels
+  // like "Signal — TK from Ling tosite sigure / TK from Ling tosite sigure" on old saves).
+  const catalogMeta = new Map();
+  for (const e of [...STARTER_SONGS, ...POPULAR_CATALOG]) {
+    catalogMeta.set(songKey(e), e);
+  }
   let hydrated = 0;
   for (const s of state.songs) {
-    const entry = DEEZER_INDEX[songKey(s)];
+    const k = songKey(s);
+    const meta = catalogMeta.get(k);
+    if (meta) {
+      if (!s.anime && meta.anime) { s.anime = meta.anime; hydrated += 1; }
+      if (!s.era && meta.era) { s.era = meta.era; hydrated += 1; }
+    }
+    const entry = DEEZER_INDEX[k];
     if (!entry) continue;
     const [dzId, coverUrl, rank] = entry;
     if (!dzId) continue;

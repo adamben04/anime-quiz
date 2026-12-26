@@ -54,3 +54,11 @@ test("deezer index has valid non-null numeric track IDs", async () => {
   assert.equal(DEEZER_INDEX["you say run::yuki hayashi"]?.[0], "3784510672");
   assert.equal(DEEZER_INDEX["haru::yorushika"]?.[0], "2595471032");
 });
+
+test("createSong preserves era, deezerId, rank, and source across reloads", () => {
+  const s = createSong({ title: "Gurenge", artist: "LiSA", anime: "Demon Slayer", era: "10s", deezerId: "12345", rank: 692192, source: "catalog" });
+  assert.equal(s.era, "10s");
+  assert.equal(s.deezerId, "12345");
+  assert.equal(s.rank, 692192);
+  assert.equal(s.source, "catalog");
+});

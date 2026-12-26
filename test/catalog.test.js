@@ -43,3 +43,14 @@ test("catalog includes current mega-hits alongside 2010s", () => {
     assert.ok(titles.has(t), `missing popular entry: ${t}`);
   }
 });
+
+test("deezer index has valid non-null numeric track IDs", async () => {
+  const { DEEZER_INDEX } = await import("../js/deezer-index.js");
+  const entries = Object.entries(DEEZER_INDEX);
+  assert.ok(entries.length >= 400, `too few index entries: ${entries.length}`);
+  for (const [key, val] of entries) {
+    assert.ok(Array.isArray(val) && /^\d+$/.test(String(val[0])), `bad deezerId for ${key}: ${JSON.stringify(val)}`);
+  }
+  assert.equal(DEEZER_INDEX["you say run::yuki hayashi"]?.[0], "3784510672");
+  assert.equal(DEEZER_INDEX["haru::yorushika"]?.[0], "2595471032");
+});

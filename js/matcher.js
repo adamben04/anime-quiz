@@ -20,8 +20,9 @@ const PENALTIES = [
   { re: /\blive\b/i, pts: 35 },
   { re: /\bremix\b/i, pts: 30 },
   { re: /\bsped up\b|\bslowed\b/i, pts: 30 },
+  { re: /\banniversary\s*ver/i, pts: 35 },
   { re: /\bpiano\b.*\bversion\b|\bacoustic\b/i, pts: 15 },
-  { re: /\bcover\b/i, pts: 25 },
+  { re: /\bcover\b|\bmetal\b|\bparody\b|\btribute\b/i, pts: 30 },
 ];
 
 export function versionPenalty(result) {

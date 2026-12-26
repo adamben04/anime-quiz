@@ -245,18 +245,26 @@ function bootstrap() {
     libraryCtrl.render({ force: true });
   }
 
-  // Hydrate permanent deezerId + static 500x500 album art for every matching song
-  // (0ms startup, zero search requests needed; preview MP3s resolve on-demand in ~60ms).
+  // Hydrate permanent deezerId + static 500x500 album art for every matching song.
+  // Also repair any previously mis-matched deezerId/previewUrl on returning phones.
   let hydrated = 0;
   for (const s of state.songs) {
     const entry = DEEZER_INDEX[songKey(s)];
     if (!entry) continue;
     const [dzId, coverUrl] = entry;
-    if (!s.deezerId && dzId) { s.deezerId = dzId; hydrated += 1; }
-    if (!s.trackId && dzId) { s.trackId = `dz:${dzId}`; }
-    if (!s.artworkUrl && coverUrl) { s.artworkUrl = coverUrl; hydrated += 1; }
+    if (!dzId) continue;
+    if (s.deezerId !== dzId) {
+      s.deezerId = dzId;
+      s.trackId = `dz:${dzId}`;
+      s.previewUrl = ""; // clear stale/wrong cached preview so fresh /track/:id loads
+      hydrated += 1;
+    }
+    if (coverUrl && s.artworkUrl !== coverUrl) {
+      s.artworkUrl = coverUrl;
+      hydrated += 1;
+    }
   }
-  if (hydrated > 0) saveState(state, { debounce: true });
+  if (hydrated > 0) saveState(state, { scope: "songs", debounce: false });
 
   // Only background-resolve songs that do NOT have a known deezerId yet (custom imports).
   if (state.songs.some((s) => !s.deezerId && !isSafeMediaUrl(s.previewUrl))) {

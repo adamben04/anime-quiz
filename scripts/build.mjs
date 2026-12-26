@@ -10,6 +10,14 @@ const dist = path.join(root, "dist");
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
 
+// Extract CACHE_VERSION to produce content-versioned filenames (app-v69.js / app-v69.css).
+// Using distinct filenames bypasses even OLD service workers that matched with ignoreSearch: true!
+const swSrc = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
+const verMatch = swSrc.match(/const CACHE_VERSION = "([^"]+)";/);
+const ver = verMatch ? verMatch[1] : String(Date.now());
+const jsName = `app-${ver}.js`;
+const cssName = `app-${ver}.css`;
+
 // Bundle & minify JS + CSS via esbuild (no permanent node_modules needed).
 const isWin = process.platform === "win32";
 const esbuildBin = isWin ? "npx.cmd" : "npx";
@@ -17,14 +25,14 @@ execFileSync(esbuildBin, [
   "--yes", "esbuild",
   path.join(root, "js/main.js"),
   "--bundle", "--minify", "--format=esm",
-  `--outfile=${path.join(dist, "app.js")}`,
+  `--outfile=${path.join(dist, jsName)}`,
 ], { stdio: "inherit", shell: isWin });
 
 execFileSync(esbuildBin, [
   "--yes", "esbuild",
   path.join(root, "styles.css"),
   "--minify",
-  `--outfile=${path.join(dist, "styles.css")}`,
+  `--outfile=${path.join(dist, cssName)}`,
 ], { stdio: "inherit", shell: isWin });
 
 // Copy static files
@@ -33,26 +41,21 @@ for (const file of ["shows.html", "manifest.webmanifest"]) {
 }
 fs.cpSync(path.join(root, "icons"), path.join(dist, "icons"), { recursive: true });
 
-// Extract CACHE_VERSION so dist/index.html busts cached CSS/JS atomically on every deploy.
-const swSrc = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
-const verMatch = swSrc.match(/const CACHE_VERSION = "([^"]+)";/);
-const ver = verMatch ? verMatch[1] : String(Date.now());
-
-// Rewrite index.html to point to single bundled app.js & versioned styles.css
+// Rewrite index.html to point to versioned filenames
 let html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-html = html.replace('<link rel="stylesheet" href="./styles.css">', `<link rel="stylesheet" href="./styles.css?v=${ver}">`);
-html = html.replace('<script type="module" src="./js/main.js"></script>', `<script type="module" src="./app.js?v=${ver}"></script>`);
+html = html.replace('<link rel="stylesheet" href="./styles.css">', `<link rel="stylesheet" href="./${cssName}">`);
+html = html.replace('<script type="module" src="./js/main.js"></script>', `<script type="module" src="./${jsName}"></script>`);
 fs.writeFileSync(path.join(dist, "index.html"), html);
 
-// Rewrite service-worker.js APP_SHELL to cache the exact versioned bundle URLs
+// Rewrite service-worker.js APP_SHELL to cache the exact versioned bundle files
 let sw = swSrc.replace(
   /const APP_SHELL = \[[\s\S]*?\];/,
   `const APP_SHELL = [
   "./",
   "./index.html",
   "./shows.html",
-  "./styles.css?v=${ver}",
-  "./app.js?v=${ver}",
+  "./${cssName}",
+  "./${jsName}",
   "./manifest.webmanifest",
   "./icons/icon-192.svg",
   "./icons/icon-512.svg",
@@ -64,6 +67,6 @@ let sw = swSrc.replace(
 );
 fs.writeFileSync(path.join(dist, "service-worker.js"), sw);
 
-const jsSize = fs.statSync(path.join(dist, "app.js")).size;
-const cssSize = fs.statSync(path.join(dist, "styles.css")).size;
-console.log(`Built dist/ — app.js: ${(jsSize / 1024).toFixed(1)} KB, styles.css: ${(cssSize / 1024).toFixed(1)} KB`);
+const jsSize = fs.statSync(path.join(dist, jsName)).size;
+const cssSize = fs.statSync(path.join(dist, cssName)).size;
+console.log(`Built dist/ — ${jsName}: ${(jsSize / 1024).toFixed(1)} KB, ${cssName}: ${(cssSize / 1024).toFixed(1)} KB`);

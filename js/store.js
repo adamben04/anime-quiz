@@ -81,6 +81,7 @@ export function loadState() {
       state.songs = dedupeSongs(parsedSongs.map((s) => createSong(s)));
     }
     state.settings = { ...defaultSettings(), ...(parsedMeta.settings || {}) };
+    if (state.settings.bracketSize > 256) state.settings.bracketSize = 256;
     state.quizStats = { ...defaultQuizStats(), ...(parsedMeta.quizStats || {}) };
     state.players = Array.isArray(parsedMeta.players) && parsedMeta.players.length
       ? parsedMeta.players.map((p) => ({ name: String(p.name || "P").slice(0, 12), score: Number(p.score) || 0 }))

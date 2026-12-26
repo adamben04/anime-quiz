@@ -72,17 +72,56 @@ export function mountPowerscale(container, { mode = "scale", toast }) {
     const leftPct = totalVotes ? Math.round((votes.left / totalVotes) * 100) : 50;
 
     const card = (side, f) => {
+      const leading = Boolean(totalVotes && votes[side] > votes[side === "left" ? "right" : "left"]);
       const b = document.createElement("button");
       b.type = "button";
-      b.className = `fighter-card${totalVotes && votes[side] > votes[side === "left" ? "right" : "left"] ? " is-leading" : ""}`;
-      b.innerHTML = `
-        <span class="fighter-role">${f.role.toUpperCase()}</span>
-        <span class="fighter-name"></span>
-        <span class="fighter-meta"></span>
-        <span class="fighter-votes">${votes[side] ? `${votes[side]} pick${votes[side] === 1 ? "" : "s"} (${side === "left" ? leftPct : 100 - leftPct}% of group)` : "Tap to vote"}</span>
-      `;
-      b.querySelector(".fighter-name").textContent = f.name;
-      b.querySelector(".fighter-meta").textContent = `${f.anime} · ${f.form}`;
+      b.className = `fighter-card${leading ? " is-leading" : ""}`;
+      b.setAttribute("aria-pressed", String(leading));
+
+      const portrait = document.createElement("span");
+      portrait.className = "fighter-portrait";
+      const initials = f.name.split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
+      if (f.img) {
+        const img = document.createElement("img");
+        img.src = f.img;
+        img.alt = f.name;
+        img.loading = "eager";
+        img.decoding = "async";
+        img.referrerPolicy = "no-referrer";
+        img.onerror = () => {
+          img.remove();
+          portrait.classList.add("is-fallback");
+          portrait.textContent = initials;
+        };
+        portrait.appendChild(img);
+      } else {
+        portrait.classList.add("is-fallback");
+        portrait.textContent = initials;
+      }
+
+      const info = document.createElement("span");
+      info.className = "fighter-info";
+
+      const roleEl = document.createElement("span");
+      roleEl.className = "fighter-role";
+      roleEl.textContent = f.role.toUpperCase();
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "fighter-name";
+      nameEl.textContent = f.name;
+
+      const metaEl = document.createElement("span");
+      metaEl.className = "fighter-meta";
+      metaEl.textContent = `${f.anime} · ${f.form}`;
+
+      const votesEl = document.createElement("span");
+      votesEl.className = "fighter-votes";
+      votesEl.textContent = votes[side]
+        ? `${votes[side]} pick${votes[side] === 1 ? "" : "s"} (${side === "left" ? leftPct : 100 - leftPct}% of group)`
+        : "Tap to vote";
+
+      info.append(roleEl, nameEl, metaEl, votesEl);
+      b.append(portrait, info);
       b.onclick = () => {
         votes[side] += 1;
         toast(`${f.name} +1`);

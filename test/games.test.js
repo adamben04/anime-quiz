@@ -24,6 +24,9 @@ test("SHOWS_DATA has 64 unique shows with complete game metadata and https poste
 
 test("FIGHTERS & pickPowerscaleMatch enforce strict tier matching", () => {
   assert.ok(FIGHTERS.length >= 45);
+  for (const f of FIGHTERS) {
+    assert.ok(f.img && f.img.startsWith("https://"), `missing/invalid portrait img for ${f.name}`);
+  }
   for (let i = 0; i < 30; i += 1) {
     const m = pickPowerscaleMatch("scale", "all");
     assert.equal(m.left.tier, m.right.tier);

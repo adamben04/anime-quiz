@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://api.deezer.com">
 <link rel="preconnect" href="https://cdns-images.dzcdn.net" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=50">
+<link rel="stylesheet" href="./styles.css?v=51">
 </head>
 <body>
 
@@ -35,10 +35,9 @@
         <div class="top-bar-left">
           <h1 class="top-title" id="bracket-round-hud">ROUND OF 16</h1>
           <span class="top-pill" id="bracket-match-hud">1 / 8</span>
-          <button type="button" class="top-pill era-pill" id="bracket-era-btn" title="Filter era">ALL</button>
-          <button type="button" class="top-pill peak-pill" id="bracket-peak-btn" aria-pressed="false" title="Top mainstream hits only">PEAK</button>
         </div>
         <div class="top-bar-right" id="bracket-actions">
+          <button type="button" class="icon-pill theme-btn" id="btn-theme-toggle" aria-label="Toggle light/dark theme" title="Light / Dark">☀</button>
           <button type="button" class="icon-pill" id="btn-undo-vote" aria-label="Undo last vote" title="Undo">↩</button>
           <button type="button" class="icon-pill" id="btn-restart-bracket" aria-label="New bracket">New</button>
         </div>
@@ -46,6 +45,11 @@
 
       <div class="bracket-progress">
         <div class="bracket-progress-fill" id="bracket-round-bar"></div>
+      </div>
+
+      <div class="mode-strip">
+        <button type="button" class="top-pill era-pill" id="bracket-era-btn" title="Filter era">ALL</button>
+        <button type="button" class="top-pill peak-pill" id="bracket-peak-btn" aria-pressed="false" title="Top mainstream hits only">PEAK</button>
       </div>
 
       <div class="size-strip" role="group" aria-label="Bracket size">
@@ -309,6 +313,6 @@
 <audio id="quiz-audio" preload="none"></audio>
 <audio id="preview-audio" preload="none"></audio>
 <noscript><p style="padding:20px;font-family:sans-serif;color:#fff">Enable JavaScript to use Anime Aux.</p></noscript>
-<script type="module" src="./js/main.js?v=50"></script>
+<script type="module" src="./js/main.js?v=51"></script>
 </body>
 </html>

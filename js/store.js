@@ -18,6 +18,7 @@ export function defaultSettings() {
     bracketSize: 32,
     eraFilter: "all",
     peakOnly: true,
+    theme: "dark",
   };
 }
 

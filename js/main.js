@@ -48,6 +48,7 @@ const refs = {
   rightPreviewToggle: $("right-preview-toggle"),
   undoBtn: $("btn-undo-vote"),
   restartBtn: $("btn-restart-bracket"),
+  themeBtn: $("btn-theme-toggle"),
   championCard: $("champion-card"),
   championTitle: $("champion-title"),
   championMeta: $("champion-meta"),
@@ -375,6 +376,20 @@ function bootstrap() {
   });
   syncEraButtons();
   syncPeakButtons();
+
+  function applyTheme() {
+    const isLight = state.settings.theme === "light";
+    document.documentElement.dataset.theme = isLight ? "light" : "dark";
+    if (refs.themeBtn) refs.themeBtn.textContent = isLight ? "☾" : "☀";
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", isLight ? "#f4f5f9" : "#08080e");
+  }
+  refs.themeBtn?.addEventListener("click", () => {
+    state.settings.theme = state.settings.theme === "light" ? "dark" : "light";
+    saveState(state, { scope: "meta" });
+    applyTheme();
+  });
+  applyTheme();
 
   bracketCtrl.render();
   quizCtrl.renderHud();

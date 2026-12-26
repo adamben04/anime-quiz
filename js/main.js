@@ -212,6 +212,7 @@ const ctx = {
   libraryRender: () => libraryCtrl?.render({ force: true }),
   bracketRender: () => bracketCtrl?.render(),
   stopBracketPreview: () => bracketCtrl?.stopPreview(),
+  rankStop: () => rankCtrl?.stopPreview(),
   quizStop: () => quizCtrl?.stop(),
   auxStop: () => auxCtrl?.stop(),
   quizRenderHud: () => quizCtrl?.renderHud(),

@@ -392,8 +392,15 @@ export function initBracket(ctx) {
     previewAudio.currentTime = 0;
     previewAudio.play().catch(() => ctx.toast("Tap PLAY again"));
   });
-  previewAudio.addEventListener("ended", () => { previewSide = null; updatePreviewButtons(); });
-  previewAudio.addEventListener("pause", () => updatePreviewButtons());
+  previewAudio.addEventListener("ended", () => {
+    if (!ctx.isActiveScreen("arena-bracket")) return;
+    previewSide = null;
+    updatePreviewButtons();
+  });
+  previewAudio.addEventListener("pause", () => {
+    if (!ctx.isActiveScreen("arena-bracket")) return;
+    updatePreviewButtons();
+  });
 
   syncBracket();
   return { render, syncBracket, stopPreview, vote: doVote, undo: doUndo, restart, togglePreview };

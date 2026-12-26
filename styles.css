@@ -64,6 +64,21 @@ html[data-theme="light"] .choice-label { color: #0f172a; }
 html[data-theme="light"] .song-card .card-scrim {
   background: linear-gradient(180deg, rgba(10, 12, 20, 0.52) 0%, rgba(10, 12, 20, 0.68) 100%);
 }
+html[data-theme="light"] .song-card.is-blind,
+html[data-theme="light"] .rank-current-card {
+  background: linear-gradient(135deg, #161626, #0f101a);
+}
+html[data-theme="light"] .blind-pill.is-blind-on {
+  background: rgba(124, 92, 255, 0.16);
+  border-color: rgba(109, 40, 217, 0.5);
+  color: #5b21b6;
+}
+html[data-theme="light"] .reveal-card.is-wrong .reveal-headline,
+html[data-theme="light"] .chip.no,
+html[data-theme="light"] .action-btn.danger,
+html[data-theme="light"] .mini-btn.danger {
+  color: #be123c;
+}
 html[data-theme="light"] .era-pill.is-filtered {
   background: rgba(14, 165, 233, 0.14);
   border-color: rgba(2, 132, 199, 0.45);
@@ -1179,7 +1194,7 @@ textarea.field { padding: 10px 12px; resize: vertical; }
   border-radius: 18px;
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  background: var(--surface);
+  background: linear-gradient(135deg, #161626, #0f101a);
   display: flex;
   align-items: center;
   justify-content: space-between;

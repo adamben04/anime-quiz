@@ -193,8 +193,14 @@ export function initRank(ctx) {
   refs.rankNewBtn?.addEventListener("click", startNew);
   refs.rankAgainBtn?.addEventListener("click", startNew);
   refs.rankCopyBtn?.addEventListener("click", copyList);
-  audio.addEventListener("ended", updatePlayBtn);
-  audio.addEventListener("pause", updatePlayBtn);
+  audio.addEventListener("ended", () => {
+    if (!ctx.isActiveScreen("arena-rank")) return;
+    updatePlayBtn();
+  });
+  audio.addEventListener("pause", () => {
+    if (!ctx.isActiveScreen("arena-rank")) return;
+    updatePlayBtn();
+  });
 
   return {
     startNew,

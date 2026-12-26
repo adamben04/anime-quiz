@@ -375,6 +375,7 @@ export function initLibrary(ctx) {
       playingId = null;
     } else {
       ctx.stopBracketPreview?.();
+      ctx.rankStop?.();
       ctx.quizStop?.();
       ctx.auxStop?.();
       previewAudio.src = song.previewUrl;
@@ -541,8 +542,16 @@ export function initLibrary(ctx) {
     else if (btn.dataset.action === "find") resolveOne(song);
     else if (btn.dataset.action === "delete") deleteSong(song, btn);
   });
-  previewAudio.addEventListener("ended", () => { playingId = null; render({ force: true }); });
-  previewAudio.addEventListener("pause", () => { if (playingId && previewAudio.currentTime === 0) playingId = null; render(); });
+  previewAudio.addEventListener("ended", () => {
+    if (!ctx.isActiveScreen("arena-library")) return;
+    playingId = null;
+    render({ force: true });
+  });
+  previewAudio.addEventListener("pause", () => {
+    if (!ctx.isActiveScreen("arena-library")) return;
+    if (playingId && previewAudio.currentTime === 0) playingId = null;
+    render();
+  });
 
   catalogList?.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-add-index]");

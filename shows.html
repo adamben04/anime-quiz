@@ -27,18 +27,24 @@
     --nav-h: 54px;
   }
   html[data-theme="light"] {
-    --bg: #f4f5f9;
-    --surface: rgba(15, 23, 42, 0.05);
-    --surface-strong: rgba(15, 23, 42, 0.1);
-    --border: rgba(15, 23, 42, 0.12);
-    --border-strong: rgba(15, 23, 42, 0.22);
+    --bg: #f8fafc;
+    --surface: rgba(15, 23, 42, 0.06);
+    --surface-strong: rgba(15, 23, 42, 0.12);
+    --border: rgba(15, 23, 42, 0.14);
+    --border-strong: rgba(15, 23, 42, 0.24);
     --text: #0f172a;
     --muted: #475569;
     --coral: #e11d48;
-    color-scheme: light;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-ui); color-scheme: dark; overflow: hidden; }
+  html[data-theme="light"], html[data-theme="light"] body { color-scheme: light; }
+  html[data-theme="light"] .rank-cur { background: #ffffff; border-color: var(--border-strong); box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08); }
+  html[data-theme="light"] .rank-cur-name { color: #0f172a; }
+  html[data-theme="light"] .rank-cur-meta { color: #be123c; }
+  html[data-theme="light"] .show-card { border-color: rgba(15, 23, 42, 0.18); box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14); }
+  html[data-theme="light"] .top { background: #ffffff; }
+  html[data-theme="light"] .toast { background: rgba(15, 23, 42, 0.92); color: #fff; }
   body { display: flex; justify-content: center; background: var(--bg); }
   [hidden] { display: none !important; }
   .app { width: 100%; max-width: 540px; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
@@ -229,7 +235,10 @@
           <h1 class="title">BLIND 1–10</h1>
           <span class="pill accent" id="r-prog">1 / 10</span>
         </div>
-        <button type="button" class="btn-pill" id="r-new">New</button>
+        <div class="top-right">
+          <button type="button" class="btn-pill" id="r-theme" aria-label="Toggle theme">☀</button>
+          <button type="button" class="btn-pill" id="r-new">New</button>
+        </div>
       </header>
       <div class="rank-body">
         <div class="rank-cur" id="r-cur">
@@ -283,18 +292,39 @@ const toast = (m) => {
 };
 const preload = (s) => { if (s?.img) { const i = new Image(); i.src = s.img; i.decode?.().catch(() => {}); } };
 
-// Theme
+// Theme (synced with Anime Aux main app theme too)
 const applyTheme = (t) => {
-  document.documentElement.dataset.theme = t;
-  document.getElementById("b-theme").textContent = t === "light" ? "☾" : "☀";
-  document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#f4f5f9" : "#08080e";
-  try { localStorage.setItem("shows-theme", t); } catch {}
+  const mode = t === "light" ? "light" : "dark";
+  document.documentElement.dataset.theme = mode;
+  document.documentElement.style.colorScheme = mode;
+  const icon = mode === "light" ? "☾" : "☀";
+  document.getElementById("b-theme").textContent = icon;
+  const rTheme = document.getElementById("r-theme");
+  if (rTheme) rTheme.textContent = icon;
+  document.querySelector('meta[name="theme-color"]').content = mode === "light" ? "#f8fafc" : "#0b0b0f";
+  try { localStorage.setItem("shows-theme", mode); } catch {}
+  // Also keep Anime Aux main app meta in sync when present
+  try {
+    const rawMeta = localStorage.getItem("anime-music-arena.v4.meta");
+    if (rawMeta) {
+      const meta = JSON.parse(rawMeta);
+      if (meta && meta.settings) {
+        meta.settings.theme = mode;
+        localStorage.setItem("anime-music-arena.v4.meta", JSON.stringify(meta));
+      }
+    }
+  } catch {}
 };
 let initialTheme = "dark";
-try { initialTheme = localStorage.getItem("shows-theme") || "dark"; } catch {}
+try {
+  const rawMeta = localStorage.getItem("anime-music-arena.v4.meta");
+  const metaTheme = rawMeta ? JSON.parse(rawMeta)?.settings?.theme : null;
+  initialTheme = localStorage.getItem("shows-theme") || metaTheme || "dark";
+} catch {}
 applyTheme(initialTheme);
-document.getElementById("b-theme").onclick = () =>
-  applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+const toggleTheme = () => applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+document.getElementById("b-theme").onclick = toggleTheme;
+document.getElementById("r-theme").onclick = toggleTheme;
 
 // Tabs
 document.querySelectorAll(".nav button").forEach((btn) => {
